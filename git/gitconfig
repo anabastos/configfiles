@@ -92,9 +92,6 @@
 	; Cria um .patch pra compartilhar
 	makepatch = !git --no-pager diff --no-color
 
-	; Commit de emergência com mensagem aleatória do whatthecommit.com
-	yolo = !git commit -m \"$(curl --silent --fail https://whatthecommit.com/index.txt)\"
-
 	; Últimos 20 commits em grafo
 	l = log --pretty=oneline -n 20 --graph --abbrev-commit
 
@@ -149,20 +146,10 @@
 
 	contributors = shortlog --summary --numbered
 
-	; Traz um PR do GitHub pra branch atual: `git mpr 123`
-	mpr = "!f() { \
-		declare currentBranch=\"$(git symbolic-ref --short HEAD)\"; \
-		declare branch=\"${2:-$currentBranch}\"; \
-		if printf '%s' \"$1\" | grep -q '^[0-9]\\+$'; then \
-			git fetch origin refs/pull/$1/head:pr/$1 && \
-			git checkout -B $branch && \
-			git rebase $branch pr/$1 && \
-			git checkout -B $branch && \
-			git merge pr/$1 && \
-			git branch -D pr/$1 && \
-			git commit --amend -m \"$(git log -1 --pretty=%B)\n\nCloses #$1.\"; \
-		fi \
-	}; f"
+	; Baixa um MR do GitLab ou um PR do GitHub pra uma branch local e entra nela:
+	; `git mr 123` → branch mr/123 · `git pr 45` → branch pr/45
+	mr = "!f() { git fetch \"${2:-origin}\" \"refs/merge-requests/$1/head:mr/$1\" && git switch \"mr/$1\"; }; f"
+	pr = "!f() { git fetch \"${2:-origin}\" \"refs/pull/$1/head:pr/$1\" && git switch \"pr/$1\"; }; f"
 
 	whoami = config user.email
 
