@@ -1,0 +1,187 @@
+; Config do git que vale em toda máquina.
+; Coisas de cada máquina (chave GPG, assinatura, pager) ficam em ~/.gitconfig.local,
+; que o install.sh cria e que NÃO vai pro repositório.
+
+[user]
+	name = Ana Luiza
+	email = hello@anabastos.me
+
+[init]
+	defaultBranch = main
+
+[core]
+	; Repositório e checkout sempre com LF (Mac, Linux e WSL)
+	autocrlf = input
+	excludesfile = ~/.gitignore_global
+	attributesfile = ~/.gitattributes
+	; Espaço antes de tab e espaço no fim da linha contam como erro
+	whitespace = space-before-tab,-indent-with-non-tab,trailing-space
+	; Deixa o rebase mais seguro no macOS
+	trustctime = false
+	precomposeunicode = false
+	untrackedCache = true
+
+[color]
+	ui = auto
+
+[color "branch"]
+	current = yellow reverse
+	local = yellow
+	remote = green
+
+[color "diff"]
+	meta = yellow bold
+	frag = magenta bold
+	commit = yellow bold
+	old = red bold
+	new = green bold
+	whitespace = red reverse
+
+[color "diff-highlight"]
+	oldNormal = red bold
+	oldHighlight = red bold 52
+	newNormal = green bold
+	newHighlight = green bold 22
+
+[color "status"]
+	added = yellow
+	changed = green
+	untracked = cyan
+
+[apply]
+	whitespace = fix
+
+[diff]
+	renames = copies
+	colorMoved = default
+
+[diff "bin"]
+	textconv = hexdump -v -C
+
+[help]
+	; Pergunta antes de rodar o comando "corrigido" (antes rodava sozinho em 0,1 s)
+	autocorrect = prompt
+
+[merge]
+	log = true
+	conflictstyle = zdiff3
+
+[pull]
+	rebase = false
+
+[push]
+	default = simple
+	autoSetupRemote = true
+	followTags = true
+
+[fetch]
+	prune = true
+
+[rerere]
+	enabled = true
+
+[filter "lfs"]
+	clean = git-lfs clean -- %f
+	smudge = git-lfs smudge -- %f
+	process = git-lfs filter-process
+	required = true
+
+[alias]
+	; Diff com diff-so-fancy, se estiver instalado
+	dsf = "!f() { [ -z \"$GIT_PREFIX\" ] || cd \"$GIT_PREFIX\" && git diff --color \"$@\" | diff-so-fancy | less --tabs=4 -RFX; }; f"
+
+	; Cria um .patch pra compartilhar
+	makepatch = !git --no-pager diff --no-color
+
+	; Commit de emergência com mensagem aleatória do whatthecommit.com
+	yolo = !git commit -m \"$(curl --silent --fail https://whatthecommit.com/index.txt)\"
+
+	; Últimos 20 commits em grafo
+	l = log --pretty=oneline -n 20 --graph --abbrev-commit
+
+	; Status curto
+	s = status -s
+
+	; Diff do último commit até agora
+	d = !"git diff-index --quiet HEAD -- || clear; git --no-pager diff --patch-with-stat"
+
+	; `git di 3`: diff de 3 commits atrás até agora
+	di = !"d() { git diff --patch-with-stat HEAD~$1; }; git diff-index --quiet HEAD -- || clear; d"
+
+	; Pull com submódulos
+	p = pull --recurse-submodules
+
+	; Clone com submódulos
+	c = clone --recursive
+
+	; Commita tudo
+	ca = !git add -A && git commit -av
+
+	; Vai pra branch, criando se não existir
+	go = "!f() { git switch \"$1\" 2>/dev/null || git switch -c \"$1\"; }; f"
+
+	tags = tag -l
+	branches = branch -a
+	remotes = remote -v
+	aliases = config --get-regexp alias
+
+	; Junta o que está no stage no último commit
+	amend = commit --amend --reuse-message=HEAD
+
+	; Dá crédito a outra pessoa no último commit
+	credit = "!f() { git commit --amend --author \"$1 <$2>\" -C HEAD; }; f"
+
+	; Rebase interativo dos últimos N commits
+	reb = "!r() { git rebase -i HEAD~$1; }; r"
+
+	; Refaz uma tag no último commit
+	retag = "!r() { git tag -d $1 && git push origin :refs/tags/$1 && git tag $1; }; r"
+
+	; Branches/tags que contêm um commit
+	fb = "!f() { git branch -a --contains $1; }; f"
+	ft = "!f() { git describe --always --contains $1; }; f"
+
+	; Acha commits pelo código ou pela mensagem
+	fc = "!f() { git log --pretty=format:'%C(yellow)%h  %Cblue%ad  %Creset%s%Cgreen  [%cn] %Cred%d' --decorate --date=short -S\"$1\"; }; f"
+	fm = "!f() { git log --pretty=format:'%C(yellow)%h  %Cblue%ad  %Creset%s%Cgreen  [%cn] %Cred%d' --decorate --date=short --grep=\"$1\"; }; f"
+
+	; Apaga branches já mergeadas (nunca apaga main, master nem develop)
+	dm = "!git branch --merged | grep -vE '^\\*|^[[:space:]]*(main|master|develop)$' | xargs -r -n 1 git branch -d"
+
+	contributors = shortlog --summary --numbered
+
+	; Traz um PR do GitHub pra branch atual: `git mpr 123`
+	mpr = "!f() { \
+		declare currentBranch=\"$(git symbolic-ref --short HEAD)\"; \
+		declare branch=\"${2:-$currentBranch}\"; \
+		if printf '%s' \"$1\" | grep -q '^[0-9]\\+$'; then \
+			git fetch origin refs/pull/$1/head:pr/$1 && \
+			git checkout -B $branch && \
+			git rebase $branch pr/$1 && \
+			git checkout -B $branch && \
+			git merge pr/$1 && \
+			git branch -D pr/$1 && \
+			git commit --amend -m \"$(git log -1 --pretty=%B)\n\nCloses #$1.\"; \
+		fi \
+	}; f"
+
+	whoami = config user.email
+
+; Atalhos: `git clone gh:anabastos/configfiles`
+[url "git@github.com:"]
+	insteadOf = "gh:"
+	pushInsteadOf = "github:"
+
+[url "https://github.com/"]
+	insteadOf = "github:"
+
+[url "git@gist.github.com:"]
+	insteadOf = "gst:"
+	pushInsteadOf = "gist:"
+
+[url "https://gist.github.com/"]
+	insteadOf = "gist:"
+
+; Por último, pra poder sobrescrever qualquer coisa acima
+[include]
+	path = ~/.gitconfig.local

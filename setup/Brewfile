@@ -1,0 +1,102 @@
+# Pacotes do macOS. Instale com: brew bundle --file setup/Brewfile
+# (o install.sh faz isso pela opção "Apps do Mac")
+#
+# Mudanças em relação à versão antiga:
+# - sem os taps homebrew/cask, homebrew/cask-fonts e github/gh: hoje fazem parte do Homebrew
+# - docker → docker-desktop (nome novo); docker-toolbox foi descontinuado
+# - graphiql saiu (descontinuado, só roda com Rosetta); streamio → stremio
+# - bash novo + bash-completion@2 (o bash do macOS é de 2007)
+
+tap "d12frosted/emacs-plus"
+
+# Shell e terminal
+brew "bash"
+brew "bash-completion@2"
+brew "coreutils"
+brew "findutils"
+brew "gnu-sed"
+brew "moreutils"
+brew "fastfetch"
+brew "tree"
+brew "htop"
+brew "ripgrep"
+brew "fzf"
+brew "jq"
+brew "wget"
+brew "nmap"
+brew "thefuck"
+brew "diff-so-fancy"
+
+# Git e GitHub
+brew "git"
+brew "git-lfs"
+brew "gh"
+brew "gnupg"
+brew "pinentry-mac"
+brew "libyubikey"
+brew "openssh"
+
+# Compressão
+brew "gzip"
+brew "pigz"
+brew "pbzip2"
+brew "zstd"
+
+# Editores
+brew "neovim"
+brew "vim"
+brew "emacs-plus"
+brew "ispell"
+brew "cmake"
+brew "libvterm"
+brew "fontconfig"
+
+# Linguagens
+brew "nvm"
+brew "python"
+brew "pipx"
+brew "uv"
+brew "go"
+brew "clojure/tools/clojure"
+brew "leiningen"
+brew "elixir"
+brew "erlang"
+brew "cabal-install"
+brew "opam"
+brew "ruby-build"
+brew "rbenv"
+
+# Nuvem e DevOps
+brew "awscli"
+brew "circleci"
+
+# Apps
+cask "temurin"
+cask "docker-desktop"
+cask "claude"
+cask "claude-code"
+cask "thebrowsercompany-dia"
+cask "google-chrome"
+cask "iterm2"
+cask "visual-studio-code"
+cask "slack"
+cask "telegram-desktop"
+cask "discord"
+cask "tidal"
+cask "spotify"
+cask "insomnia"
+cask "keepassxc"
+cask "gimp"
+cask "transmission"
+cask "stremio"
+cask "pomello"
+cask "flux"
+cask "zoho-mail"
+cask "league-of-legends"
+cask "tailscale"
+
+# Fontes
+cask "font-hack"
+cask "font-source-code-pro"
+cask "font-victor-mono"
+cask "font-jetbrains-mono-nerd-font"

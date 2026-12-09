@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+
+# cd também lista a pasta
+cd() {
+	builtin cd "$@" && ls
+}
+
+# REPL do Clojure quando chamado sem argumentos
+clj() {
+	if [ $# -eq 0 ]; then
+		command clojure -M:repl
+	else
+		command clj "$@"
+	fi
+}
+
+# Cria uma pasta e entra nela
+mkd() {
+	mkdir -p "$@" && builtin cd "${@: -1}" || return
+}
+
+# Cria um .tar.gz usando zopfli, pigz ou gzip
+targz() {
+	local tmpFile="${1%/}.tar"
+	tar -cvf "${tmpFile}" --exclude=".DS_Store" "$@" || return 1
+
+	local size
+	size=$(stat -f"%z" "${tmpFile}" 2>/dev/null || stat -c"%s" "${tmpFile}" 2>/dev/null)
+
+	local cmd
+	if (( size < 52428800 )) && command -v zopfli >/dev/null 2>&1; then
+		cmd="zopfli"
+	elif command -v pigz >/dev/null 2>&1; then
+		cmd="pigz"
+	else
+		cmd="gzip"
+	fi
+
+	echo "Compressing .tar ($((size / 1000)) kB) using \`${cmd}\`…"
+	"${cmd}" -v "${tmpFile}" || return 1
+	[ -f "${tmpFile}" ] && rm "${tmpFile}"
+
+	local zippedSize
+	zippedSize=$(stat -f"%z" "${tmpFile}.gz" 2>/dev/null || stat -c"%s" "${tmpFile}.gz" 2>/dev/null)
+	echo "${tmpFile}.gz ($((zippedSize / 1000)) kB) created successfully."
+}
+
+# Diff colorido do git entre dois arquivos quaisquer.
+# (Antes isso substituía o `diff` de verdade, o que quebrava scripts.)
+gdiff() {
+	git diff --no-index --color-words "$@"
+}
+
+# Servidor HTTP na pasta atual: `server` ou `server 3000`
+server() {
+	local port="${1:-8000}"
+	(sleep 1 && open "http://localhost:${port}/") &
+	python3 -m http.server "$port"
+}
+
+# Servidor PHP na pasta atual
+phpserver() {
+	local port="${1:-4000}"
+	(sleep 1 && open "http://localhost:${port}/") &
+	php -S "localhost:${port}"
+}
+
+# `o` abre a pasta atual; `o arquivo` abre o arquivo (Finder/Explorer/xdg-open)
+o() {
+	open "${@:-.}"
+}
+
+# tree com ocultos e cor, ignorando .git e node_modules, paginado se for grande
+tre() {
+	tree -aC -I '.git|node_modules|bower_components' --dirsfirst "$@" | less -FRNX
+}

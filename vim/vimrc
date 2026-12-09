@@ -1,115 +1,94 @@
 " .vimrc
 " Author: Ana Luiza <analpbastos@gmail.com>
-" Source: http://github.com/anabastos/myvimfiles
+" Source: https://github.com/anabastos/configfiles
 
 " *~~ Plug setup ~~*
+" Instala o vim-plug sozinho na primeira vez que o vim abre
+let s:plug = expand('~/.vim/autoload/plug.vim')
+if empty(glob(s:plug)) && executable('curl')
+  silent execute '!curl -fsSLo ' . s:plug . ' --create-dirs https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim'
+  autocmd VimEnter * PlugInstall --sync | source $MYVIMRC
+endif
+" Pasta dos arquivos de swap
+call mkdir(expand('~/.vim/tmp'), 'p')
+
 call plug#begin('~/.vim/plugged')
 
 " *~~ Plugins ~~*
+" Revisados em dez/2026: só plugins mantidos ou estáveis. Removidos os que o
+" Vim 9 já faz sozinho (bracketed paste, focus events, incsearch, Dockerfile,
+" systemd, protobuf) e os abandonados (snipmate antigo, alchemist, neomake…).
+
 " * Base *
 Plug 'vim-airline/vim-airline'
+Plug 'vim-airline/vim-airline-themes'
 Plug 'tpope/vim-repeat'
 Plug 'tpope/vim-surround'
-Plug 'vim-airline/vim-airline-themes'
-Plug 'teranex/jk-jumps.vim'
-Plug 'scrooloose/nerdtree'
+Plug 'tpope/vim-unimpaired'
+Plug 'tpope/vim-abolish'
+Plug 'tpope/vim-eunuch'
+Plug 'tpope/vim-sleuth'
+Plug 'tpope/vim-dispatch'
+Plug 'preservim/nerdtree'
+Plug 'preservim/tagbar'
 Plug 'milkypostman/vim-togglelist'
 Plug 'jeffkreeftmeijer/vim-numbertoggle'
 Plug 'nathanaelkane/vim-indent-guides'
-Plug 'ConradIrwin/vim-bracketed-paste'
-Plug 'sjl/vitality.vim'
 Plug 'christoomey/vim-tmux-navigator'
+Plug 'edkolev/tmuxline.vim'
 Plug 'metakirby5/codi.vim'
 Plug 'AndrewRadev/splitjoin.vim'
 Plug 'machakann/vim-highlightedyank'
 Plug 'mhinz/vim-startify'
-Plug 'tpope/vim-abolish'
-Plug 'tpope/vim-eunuch'
-Plug 'edkolev/tmuxline.vim'
-Plug 'bfredl/nvim-miniyank'
-Plug 'tpope/vim-sleuth'
-Plug 'duggiefresh/vim-easydir'
 Plug 'junegunn/goyo.vim'
-Plug 'wikitopian/hardmode'
 Plug 'vimwiki/vimwiki'
 Plug 'wakatime/vim-wakatime'
-
-" * Support *
-Plug 'tpope/vim-dispatch'
 Plug 'editorconfig/editorconfig-vim'
-Plug 'tpope/vim-repeat'
-Plug 'tpope/vim-surround'
-Plug 'tpope/vim-unimpaired'
 Plug 'Raimondi/delimitMate'
-Plug 'msanders/snipmate.vim'
 Plug 'tomtom/tcomment_vim'
-Plug 'Shougo/vimproc.vim'
+
+" * Snippets * (vim-snipmate novo + coleção de snippets + os seus em vim/snippets)
+Plug 'MarcWeber/vim-addon-mw-utils'
+Plug 'tomtom/tlib_vim'
+Plug 'garbas/vim-snipmate'
+Plug 'honza/vim-snippets'
+
+" * Lint, formatação e LSP * (substitui neomake, syntastic e YouCompleteMe)
+Plug 'dense-analysis/ale'
 
 " * Colorschemes *
+Plug 'dracula/vim', { 'as': 'dracula' }
 Plug 'sjl/badwolf'
-Plug 'dracula/vim'
 Plug 'tomasr/molokai'
 
-" * Languages *
-Plug 'b4winckler/vim-objc'
-Plug 'rodjek/vim-puppet'
-Plug 'fatih/vim-go'
-Plug 'dag/vim-fish'
+" * Linguagens *
 Plug 'pangloss/vim-javascript'
-Plug 'gkz/vim-ls'
+Plug 'leafgarland/typescript-vim'
 Plug 'elixir-lang/vim-elixir'
-Plug 'slashmili/alchemist.vim'
-Plug 'kchmck/vim-coffee-script'
-Plug 'hashivim/vim-terraform'
-Plug 'hashivim/vim-packer'
-Plug 'hashivim/vim-consul'
-Plug 'hashivim/vim-vaultproject'
-Plug 'OrangeT/vim-csharp'
-Plug 'rust-lang/rust.vim'
-Plug 'elmcast/elm-vim'
-Plug 'mustache/vim-mustache-handlebars'
-Plug 'ekalinin/Dockerfile.vim'
-Plug 'digitaltoad/vim-pug'
-Plug 'elixir-lang/vim-elixir'
-Plug 'slashmili/alchemist.vim'
 Plug 'vim-erlang/vim-erlang-runtime'
 Plug 'vim-erlang/vim-erlang-compiler'
 Plug 'vim-erlang/vim-erlang-omnicomplete'
 Plug 'vim-erlang/vim-erlang-tags'
-Plug 'osyo-manga/vim-monster'
-Plug 'uarun/vim-protobuf'
-Plug 'CyCoreSystems/vim-cisco-ios'
-Plug 'tpope/vim-markdown'
-Plug 'jtratner/vim-flavored-markdown'
-Plug 'leafgarland/typescript-vim'
-Plug 'PProvost/vim-ps1'
-Plug 'Matt-Deacalion/vim-systemd-syntax'
-Plug 'zainin/vim-mikrotik'
+Plug 'fatih/vim-go'
 Plug 'rust-lang/rust.vim'
-
-" * Clojure *
-Plug 'venantius/vim-cljfmt'
-Plug 'guns/vim-clojure-static'
-Plug 'tpope/vim-fireplace'
-Plug 'guns/vim-clojure-highlight'
-Plug 'guns/vim-sexp'
-Plug 'luochen1990/rainbow'
-Plug 'tpope/vim-sexp-mappings-for-regular-people'
-Plug 'vim-scripts/cljfold.vim'
-
-" * JS Beautify *
-Plug 'michalliu/jsruntime.vim'
-Plug 'michalliu/jsoncodecs.vim'
-
-" * Omnicompletion *
-Plug 'neomake/neomake'
+Plug 'andys8/vim-elm-syntax'
+Plug 'hashivim/vim-terraform'
+Plug 'rodjek/vim-puppet'
+Plug 'PProvost/vim-ps1'
+Plug 'zainin/vim-mikrotik'
 Plug 'OmniSharp/omnisharp-vim'
 
-" * Search *
-Plug 'haya14busa/incsearch.vim'
-Plug 'junegunn/fzf'
+" * Clojure *
+Plug 'clojure-vim/clojure.vim'
+Plug 'tpope/vim-fireplace'
+Plug 'venantius/vim-cljfmt'
+Plug 'guns/vim-sexp'
+Plug 'tpope/vim-sexp-mappings-for-regular-people'
+Plug 'luochen1990/rainbow'
+
+" * Busca *
+Plug 'junegunn/fzf', { 'do': { -> fzf#install() } }
 Plug 'junegunn/fzf.vim'
-Plug 'majutsushi/tagbar'
 
 " * Git *
 Plug 'tpope/vim-fugitive'
@@ -253,6 +232,10 @@ fun! RemapArrows()
   vnoremap <buffer> <silent> <Down> <nop>
 endfun
 
+" H vai pro começo da linha e L pro fim (do myvimfiles)
+noremap H ^
+noremap L $
+
 " Emacs bindings in command-line mode
 cnoremap <C-A> <home>
 cnoremap <C-E> <end>
@@ -269,17 +252,13 @@ nnoremap zc zc
 " Close all folds except the current one
 nnoremap zf mzzMzvzz
 " }}}
-" ##### Search {{{
-map /  <Plug>(incsearch-forward)
-map ?  <Plug>(incsearch-backward)
-map g/ <Plug>(incsearch-stay)
-" }}}
-" ##### YouCompleteMe {{{
-nnoremap <localleader>gd :YcmCompleter GoToDefinition<cr>
-nnoremap <localleader>gr :YcmCompleter GoToReferences<cr>
-nnoremap <localleader>gk :YcmCompleter GetDoc<cr>
-nnoremap <localleader>gt :YcmCompleter GetType<cr>
-nnoremap <localleader>gR :YcmCompleter RefactorRename 
+" ##### LSP (ALE) {{{
+" Mesmos atalhos que eram do YouCompleteMe
+nnoremap <localleader>gd :ALEGoToDefinition<cr>
+nnoremap <localleader>gr :ALEFindReferences<cr>
+nnoremap <localleader>gk :ALEHover<cr>
+nnoremap <localleader>gt :ALEHover<cr>
+nnoremap <localleader>gR :ALERename<cr>
 " }}}
 " ##### Spell {{{
 set spelllang=en_us
@@ -296,6 +275,17 @@ noremap <space>w gqap
 
 " Toggles hlsearch
 nnoremap <space>hs :set hlsearch!<cr>
+
+" Área de transferência do sistema (do myvimfiles). No WSL usa o clip.exe.
+if has('clipboard')
+  vnoremap <space>c "+y
+  vnoremap <space>v "+p
+  vnoremap <space>V "+P
+  nnoremap <space>v "+p
+  nnoremap <space>V "+P
+elseif executable('clip.exe')
+  vnoremap <space>c :w !clip.exe<cr><cr>
+endif
 
 " Maps <C-C> to <esc>
 noremap <C-C> <esc>
@@ -316,16 +306,17 @@ nnoremap <silent> <BS> :TmuxNavigateLeft<cr>
 " ##### Plugin settings  {{{
 " ##### Fugitive  {{{
 " (thanks to Steve Losh's vimrc)
-nnoremap <space>gd :Gdiff<cr>
-nnoremap <space>gs :Gstatus<cr>
+" (comandos novos do fugitive: :Gstatus/:Gcommit/:Gblame viraram :Git …)
+nnoremap <space>gd :Gdiffsplit<cr>
+nnoremap <space>gs :Git<cr>
 nnoremap <space>gw :Gwrite<cr>
-nnoremap <space>ga :Gadd<cr>
-nnoremap <space>gb :Gblame<cr>
-nnoremap <space>gci :Gcommit<cr>
+nnoremap <space>ga :Git add %<cr>
+nnoremap <space>gb :Git blame<cr>
+nnoremap <space>gci :Git commit<cr>
 nnoremap <space>ge :Gedit<cr>
-nnoremap <space>gm :Gmove
+nnoremap <space>gm :GMove 
 nnoremap <space>gr :Gread<cr>
-nnoremap <space>grm :Gremove<cr>
+nnoremap <space>grm :GRemove<cr>
 nnoremap <space>gp :Git push
 " }}}
 " ##### NERDTree  {{{
@@ -349,10 +340,20 @@ let g:airline#extensions#default#section_truncate_width = {
 \ }
 " }}}
 " ##### FZF  {{{
-let $FZF_DEFAULT_COMMAND = 'ag -g ""'
+" ripgrep no lugar do ag (the_silver_searcher parou de ser mantido)
+let $FZF_DEFAULT_COMMAND = 'rg --files --hidden -g "!.git"'
 
 nnoremap <C-P> :Files<cr>
-nnoremap <C-F> :Ag 
+nnoremap <C-F> :Rg 
+" }}}
+" ##### snipmate {{{
+let g:snipMate = { 'snippet_version' : 1 }
+" Snippets próprios ficam em vim/snippets no repositório
+let s:mysnips = resolve(expand('~/.vimrc'))
+let s:mysnips = fnamemodify(s:mysnips, ':h') . '/snippets'
+if isdirectory(s:mysnips)
+  execute 'set rtp+=' . fnamemodify(s:mysnips, ':h')
+endif
 " }}}
 " ##### Number toggle  {{{
 let g:NumberToggleTrigger="<space>ll"
@@ -363,29 +364,24 @@ let g:toggle_list_copen_command="Copen"
 " ##### editorconfig {{{
 let g:EditorConfig_exclude_patterns = ['fugitive://.*', 'scp://.*']
 " }}}
-" ##### Syntastic {{{
-let g:syntastic_enable_highlighting = 0
-let g:syntastic_enable_balloons = 0
-" }}}
-" ##### deoplete {{{
-let g:deoplete#enable_at_startup = 1
-" }}}
-" ##### deoplete-go {{{
-let g:deoplete#sources#go#sort_class = ['package', 'func', 'type', 'var', 'const']
-let g:deoplete#sources#go#use_cache = 1
-" }}}
-" ##### monster (ruby) {{{
-let g:monster#completion#rcodetools#backend = "async_rct_complete"
-" }}}
-" ##### Neomake {{{
-augroup neomake_save_linter
-	autocmd!
-	autocmd BufWritePost * Neomake
-augroup end
-
-let g:neomake_highlight_columns = 1
-let g:neomake_javascript_standard_maker = { 'errorformat': '%E %f:%l:%c: %m' }
-let g:neomake_puppet_enabled_makers = ['puppet', 'puppetlint']
+" ##### ALE (lint/format/LSP) {{{
+let g:ale_lint_on_text_changed = 'normal'
+let g:ale_fix_on_save = 1
+let g:ale_fixers = {
+  \ '*': ['remove_trailing_lines', 'trim_whitespace'],
+  \ 'javascript': ['prettier'],
+  \ 'typescript': ['prettier'],
+  \ 'rust': ['rustfmt'],
+  \ 'go': ['gofmt'],
+  \ 'elixir': ['mix_format'],
+  \ 'python': ['ruff_format'],
+\ }
+let g:ale_linters = {
+  \ 'puppet': ['puppet', 'puppetlint'],
+  \ 'clojure': ['clj-kondo'],
+  \ 'python': ['ruff'],
+\ }
+let g:airline#extensions#ale#enabled = 1
 " }}}
 " ##### vim-tmuxline.vim {{{
 let g:airline#extensions#tmuxline#enabled = 0
@@ -401,6 +397,12 @@ let g:tmuxline_preset = {
 let g:terraform_fmt_on_save = 1
 " }}}
 " ##### vim-go {{{
+" Sem gopls instalado, o vim-go não reclama ao abrir arquivos .go
+if !executable('gopls')
+  let g:go_gopls_enabled = 0
+  let g:go_code_completion_enabled = 0
+endif
+let g:go_fmt_autosave = executable('gopls') || executable('gofmt')
 au FileType go nmap <space>iD <Plug>(go-def-split)
 au FileType go nmap <space>id <Plug>(go-def-vertical)
 au FileType go nmap <space>iH <Plug>(go-doc)
@@ -454,7 +456,8 @@ autocmd FileType puppet set tabstop=2
 " }}}
 " ##### Markdown  {{{
 " Sets markdown syntax for *.md files.
-autocmd BufRead,BufNewFile *.md,*.markdown set filetype=ghmarkdown
+autocmd BufRead,BufNewFile *.md,*.markdown set filetype=markdown
+let g:markdown_fenced_languages = ['bash=sh', 'javascript', 'js=javascript', 'json', 'clojure', 'elixir', 'python', 'rust', 'go']
 
 " Wrap markdown files.
 autocmd BufRead,BufNewFile *.md set wrap
@@ -471,11 +474,6 @@ autocmd FileType vim set foldmethod=marker
 " ##### XML {{{
 " Automatically format XML files
 nnoremap <space>xb :%s,>[ <tab>]*<,>\r<,g<cr> gg=G
-" }}}
-" ##### LiveScript {{{
-autocmd BufRead,BufNewFile *.ls set filetype=ls
-autocmd FileType ls set shiftwidth=2
-autocmd FileType ls set tabstop=2
 " }}}
 " ##### YAML {{{
 autocmd FileType yaml set shiftwidth=2
@@ -513,40 +511,19 @@ let g:rainbow_active = 1
 let g:clojure_foldwords = "def,ns"
 " }}}
 " }}}
-" ## added by OPAM user-setup for vim / base ## 93ee63e278bdfc07d1139a748ed3fff2 ## you can edit, but keep this line
-let s:opam_share_dir = system("opam config var share")
-let s:opam_share_dir = substitute(s:opam_share_dir, '[\r\n]*$', '', '')
-
-let s:opam_configuration = {}
-
-function! OpamConfOcpIndent()
-  execute "set rtp^=" . s:opam_share_dir . "/ocp-indent/vim"
-endfunction
-let s:opam_configuration['ocp-indent'] = function('OpamConfOcpIndent')
-
-function! OpamConfOcpIndex()
-  execute "set rtp+=" . s:opam_share_dir . "/ocp-index/vim"
-endfunction
-let s:opam_configuration['ocp-index'] = function('OpamConfOcpIndex')
-
-function! OpamConfMerlin()
-  let l:dir = s:opam_share_dir . "/merlin/vim"
-  execute "set rtp+=" . l:dir
-endfunction
-let s:opam_configuration['merlin'] = function('OpamConfMerlin')
-
-let s:opam_packages = ["ocp-indent", "ocp-index", "merlin"]
-let s:opam_check_cmdline = ["opam list --installed --short --safe --color=never"] + s:opam_packages
-let s:opam_available_tools = split(system(join(s:opam_check_cmdline)))
-for tool in s:opam_packages
-  " Respect package order (merlin should be after ocp-index)
-  if count(s:opam_available_tools, tool) > 0
-    call s:opam_configuration[tool]()
+" ##### OCaml (opam) {{{
+" Só roda se o opam estiver instalado (antes dava erro em máquina sem opam)
+if executable('opam')
+  let s:opam_share_dir = substitute(system('opam var share'), '[\r\n]*$', '', '')
+  let s:opam_available_tools = split(system('opam list --installed --short --safe --color=never ocp-indent ocp-index merlin'))
+  if count(s:opam_available_tools, 'ocp-indent')
+    execute 'set rtp^=' . s:opam_share_dir . '/ocp-indent/vim'
   endif
-endfor
-" ## end of OPAM user-setup addition for vim / base ## keep this line
-" ## added by OPAM user-setup for vim / ocp-indent ## 60477fbf7cc61ac9b1d976549665e409 ## you can edit, but keep this line
-if count(s:opam_available_tools,"ocp-indent") == 0
-  source "/Users/ana.luiza/.opam/default/share/ocp-indent/vim/indent/ocaml.vim"
+  if count(s:opam_available_tools, 'ocp-index')
+    execute 'set rtp+=' . s:opam_share_dir . '/ocp-index/vim'
+  endif
+  if count(s:opam_available_tools, 'merlin')
+    execute 'set rtp+=' . s:opam_share_dir . '/merlin/vim'
+  endif
 endif
-" ## end of OPAM user-setup addition for vim / ocp-indent ## keep this line
+" }}}

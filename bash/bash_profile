@@ -1,0 +1,5 @@
+# ~/.bash_profile — shells de login (Terminal do macOS, ssh) só leem este arquivo,
+# então ele só repassa pro ~/.bashrc.
+if [ -r ~/.bashrc ]; then
+	source ~/.bashrc
+fi

@@ -1,0 +1,567 @@
+#!/usr/bin/env bash
+# Instalador dos configfiles: macOS, Linux e WSL.
+#
+#   ./install.sh                  menu pra escolher o que instalar
+#   ./install.sh --all            instala tudo que existe pra este sistema
+#   ./install.sh --only node,ai   instala só esses itens
+#   ./install.sh --list           mostra os itens
+#   ./install.sh --dry-run        mostra o que faria, sem fazer nada
+#
+# Pode rodar de novo quantas vezes quiser: o que já existe é pulado.
+
+set -uo pipefail
+
+DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DRY=0
+YES=0
+
+# Versões fixadas (atualize aqui)
+NVM_VERSION="v0.40.6"
+
+# ---------- saída ----------
+if [ -t 1 ]; then
+	B=$'\e[1m'; DIM=$'\e[2m'; RED=$'\e[31m'; GRN=$'\e[32m'; YLW=$'\e[33m'; CYN=$'\e[36m'; R=$'\e[0m'
+else
+	B=''; DIM=''; RED=''; GRN=''; YLW=''; CYN=''; R=''
+fi
+step() { printf '\n%s==> %s%s\n' "$CYN$B" "$*" "$R"; }
+ok()   { printf '%s  ✓ %s%s\n' "$GRN" "$*" "$R"; }
+warn() { printf '%s  ! %s%s\n' "$YLW" "$*" "$R"; }
+err()  { printf '%s  ✗ %s%s\n' "$RED" "$*" "$R" >&2; }
+FALHAS=()
+falhou() { err "$1"; FALHAS+=("$1"); }
+
+# run comando args...  → executa (ou só mostra no --dry-run)
+run() {
+	if [ "$DRY" = 1 ]; then printf '%s  $ %s%s\n' "$DIM" "$*" "$R"; return 0; fi
+	"$@"
+}
+# run_sh 'pipeline | com | pipes'
+run_sh() {
+	if [ "$DRY" = 1 ]; then printf '%s  $ %s%s\n' "$DIM" "$1" "$R"; return 0; fi
+	bash -c "set -o pipefail; $1"
+}
+has() { command -v "$1" >/dev/null 2>&1; }
+
+ask_yn() { # ask_yn "pergunta" padrão(s/n)
+	local def="${2:-n}" ans
+	if [ "$YES" = 1 ]; then [ "$def" = s ]; return; fi
+	read -r -p "  $1 [$([ "$def" = s ] && echo S/n || echo s/N)] " ans
+	ans="${ans:-$def}"
+	[[ $ans =~ ^[sSyY] ]]
+}
+
+# ---------- sistema ----------
+case "$(uname -s)" in
+	Darwin) OS=macos ;;
+	Linux)  if grep -qi microsoft /proc/version 2>/dev/null; then OS=wsl; else OS=linux; fi ;;
+	*) err "Sistema não suportado: $(uname -s). No Windows, use windows/INSTALAR.cmd"; exit 1 ;;
+esac
+
+PM=""
+if [ "$OS" = macos ]; then PM=brew
+elif has apt-get; then PM=apt
+elif has dnf; then PM=dnf
+elif has pacman; then PM=pacman
+fi
+
+load_brew() {
+	for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+		[ -x "$b" ] && eval "$("$b" shellenv)" && return 0
+	done
+	return 1
+}
+
+ensure_brew() {
+	has brew || load_brew || {
+		step "Instalando Homebrew"
+		run_sh '/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
+		[ "$DRY" = 1 ] || load_brew
+	}
+}
+
+pkg_installed() { # o pacote já está instalado?
+	case "$PM" in
+		brew) brew list --versions "${1##*/}" >/dev/null 2>&1 || brew list --cask --versions "${1##*/}" >/dev/null 2>&1 ;;
+		apt) dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q "install ok installed" ;;
+		dnf) rpm -q "$1" >/dev/null 2>&1 ;;
+		pacman) pacman -Qi "$1" >/dev/null 2>&1 ;;
+		*) return 1 ;;
+	esac
+}
+
+APT_UPDATED=0
+pkg_install() { # instala só o que falta; os que não existirem na distro só geram aviso
+	[ $# -eq 0 ] && return 0
+	[ "$PM" = brew ] && ensure_brew
+	local falta=() ja=() p
+	for p in "$@"; do
+		if pkg_installed "$p"; then ja+=("${p##*/}"); else falta+=("$p"); fi
+	done
+	[ ${#ja[@]} -gt 0 ] && ok "já instalados: ${ja[*]}"
+	[ ${#falta[@]} -eq 0 ] && return 0
+	set -- "${falta[@]}"
+	case "$PM" in
+		brew) run brew install "$@" || falhou "brew: $*" ;;
+		apt)
+			if [ "$APT_UPDATED" = 0 ]; then run sudo apt-get update -qq; APT_UPDATED=1; fi
+			if ! run sudo apt-get install -y -qq "$@" 2>/dev/null; then
+				local p; for p in "$@"; do
+					run sudo apt-get install -y -qq "$p" >/dev/null 2>&1 || warn "apt: '$p' não existe nesta versão, pulando"
+				done
+			fi ;;
+		dnf) run sudo dnf install -y --skip-unavailable "$@" || falhou "dnf: $*" ;;
+		pacman) run sudo pacman -S --needed --noconfirm "$@" || falhou "pacman: $*" ;;
+		*) falhou "Não achei gerenciador de pacotes (brew/apt/dnf/pacman)" ;;
+	esac
+}
+
+npm_install() { # npm install -g só dos pacotes que faltam
+	local falta=() p
+	for p in "$@"; do
+		if [ "$DRY" = 0 ] && npm ls -g --depth=0 "$p" >/dev/null 2>&1; then ok "já instalado: $p"; else falta+=("$p"); fi
+	done
+	[ ${#falta[@]} -eq 0 ] && return 0
+	run npm install -g "${falta[@]}"
+}
+
+load_nvm() {
+	export NVM_DIR="$HOME/.nvm"
+	if [ -s "$NVM_DIR/nvm.sh" ]; then source "$NVM_DIR/nvm.sh"; return 0; fi
+	if has brew && [ -s "$(brew --prefix)/opt/nvm/nvm.sh" ]; then source "$(brew --prefix)/opt/nvm/nvm.sh"; return 0; fi
+	return 1
+}
+
+# ================= ITENS =================
+# id|descrição|sistemas|marcado por padrão
+ITENS=(
+	"dotfiles|Dotfiles: liga bashrc, gitconfig, vimrc etc. (faz backup dos atuais)|macos linux wsl|1"
+	"base|Ferramentas de terminal: git, curl, vim, neovim, ripgrep, fzf, jq, tree, htop…|macos linux wsl|1"
+	"prompt|Prompt Starship + fonte JetBrainsMono Nerd Font (ícones do tema)|macos linux wsl|1"
+	"node|Node.js LTS via nvm ${NVM_VERSION} + pnpm + bun|macos linux wsl|1"
+	"ai|Claude Code (instalador oficial) + Codex e Copilot (precisam do Node)|macos linux wsl|1"
+	"python|Python 3 + pipx + uv|macos linux wsl|1"
+	"go|Go (última versão oficial)|macos linux wsl|0"
+	"rust|Rust via rustup|macos linux wsl|1"
+	"clojure|Java (Temurin/OpenJDK) + Clojure CLI + Leiningen|macos linux wsl|1"
+	"emacs|Emacs + Spacemacs|macos linux wsl|0"
+	"macapps|Apps do Mac pelo Brewfile (Chrome, VS Code, Docker, Spotify…)|macos|0"
+	"nas|NAS de casa (Portello Labs): monta as pastas compartilhadas + comando \`nas\`|macos linux wsl|0"
+	"tailscale|Tailscale (acesso ao NAS fora de casa)|macos linux|0"
+)
+item_field() { local IFS='|'; read -r -a f <<<"$1"; echo "${f[$2]}"; }
+item_ok_here() { [[ " $(item_field "$1" 2) " == *" $OS "* ]]; }
+
+# ================= INSTALAÇÕES =================
+
+do_dotfiles() {
+	step "Dotfiles"
+	local backup
+	backup="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
+	link() { # link origem destino
+		local src="$DOTFILES/$1" dst="$2"
+		if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then ok "$dst já aponta pro repositório"; return; fi
+		if [ -e "$dst" ] || [ -L "$dst" ]; then
+			run mkdir -p "$backup"
+			run mv "$dst" "$backup/"
+			warn "$dst antigo foi pra $backup"
+		fi
+		run mkdir -p "$(dirname "$dst")"
+		run ln -s "$src" "$dst" && ok "$dst → $1"
+	}
+	link bash/bashrc            "$HOME/.bashrc"
+	link bash/bash_profile      "$HOME/.bash_profile"
+	link git/gitconfig          "$HOME/.gitconfig"
+	link git/gitignore_global   "$HOME/.gitignore_global"
+	link vim/vimrc              "$HOME/.vimrc"
+	link editors/editorconfig   "$HOME/.editorconfig"
+	link editors/jsbeautifyrc   "$HOME/.jsbeautifyrc"
+	link editors/spacemacs      "$HOME/.spacemacs"
+	link bin/nas                "$HOME/.local/bin/nas"
+
+	# Config local do git (fora do repositório)
+	if [ ! -f "$HOME/.gitconfig.local" ]; then
+		if [ "$DRY" = 1 ]; then
+			printf '%s  (criaria ~/.gitconfig.local)%s\n' "$DIM" "$R"
+		else
+			{
+				echo "; Config do git só desta máquina (não vai pro repositório)"
+				if has diff-so-fancy; then
+					printf '[core]\n\tpager = diff-so-fancy | less --tabs=4 -RFX\n[interactive]\n\tdiffFilter = diff-so-fancy --patch\n'
+				fi
+				echo "; Pra assinar commits com GPG, descomente e coloque sua chave:"
+				echo ";[user]"
+				echo ";	signingkey = SUA_CHAVE"
+				echo ";[commit]"
+				echo ";	gpgsign = true"
+			} > "$HOME/.gitconfig.local"
+			ok "criado ~/.gitconfig.local (edite pra ligar a assinatura GPG)"
+		fi
+	fi
+}
+
+do_base() {
+	step "Ferramentas de terminal"
+	case "$PM" in
+		brew)
+			pkg_install bash bash-completion@2 coreutils git git-lfs gh gnupg pinentry-mac \
+				vim neovim tree htop ripgrep fzf jq wget diff-so-fancy fastfetch pigz zstd
+			# bash novo como shell padrão (o do macOS é o 3.2, de 2007)
+			local nb; nb="$(brew --prefix 2>/dev/null)/bin/bash"
+			if [ "$DRY" = 0 ] && [ -x "$nb" ] && [ "$SHELL" != "$nb" ] && ask_yn "Usar o bash novo ($nb) como shell padrão?" s; then
+				grep -qx "$nb" /etc/shells || echo "$nb" | sudo tee -a /etc/shells >/dev/null
+				chsh -s "$nb" && ok "shell padrão: $nb"
+			fi ;;
+		apt)
+			pkg_install git git-lfs curl wget ca-certificates gnupg unzip zip build-essential \
+				vim neovim tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy gh dnsutils
+			[ "$OS" = wsl ] && pkg_install wslu
+			# diff-so-fancy não está no apt do Ubuntu 24.04: vai pelo npm se tiver Node
+			if ! has diff-so-fancy; then
+				load_nvm 2>/dev/null || true
+				if has npm; then npm_install diff-so-fancy; else warn "diff-so-fancy fica pra depois (precisa do Node; rode de novo com o item node)"; fi
+			fi ;;
+		dnf)
+			pkg_install git git-lfs curl wget gnupg2 unzip zip gcc make \
+				vim-enhanced neovim tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch gh bind-utils ;;
+		pacman)
+			pkg_install git git-lfs curl wget gnupg unzip zip base-devel \
+				vim neovim tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy github-cli bind ;;
+	esac
+}
+
+do_prompt() {
+	step "Starship"
+	if has starship; then
+		ok "starship já instalado"
+	elif [ "$PM" = brew ]; then
+		pkg_install starship
+	else
+		# -y: sem perguntas; instala em /usr/local/bin
+		run_sh 'curl -fsSL https://starship.rs/install.sh | sh -s -- -y' || falhou "Starship"
+	fi
+
+	step "Nerd Font (JetBrainsMono)"
+	case "$OS" in
+		macos) ensure_brew; run brew install --cask font-jetbrains-mono-nerd-font || falhou "Nerd Font" ;;
+		wsl) ok "no WSL a fonte é a do Windows Terminal: o windows/INSTALAR.cmd instala e você escolhe ela em Configurações → Perfil → Aparência" ;;
+		linux)
+			local fdir="$HOME/.local/share/fonts/JetBrainsMonoNerd"
+			if [ -d "$fdir" ]; then ok "fonte já instalada"; return; fi
+			run mkdir -p "$fdir"
+			run_sh "curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz | tar -xJ -C '$fdir' && fc-cache -f '$fdir'" \
+				&& ok "fonte instalada; escolha 'JetBrainsMono Nerd Font' no seu terminal" || falhou "Nerd Font" ;;
+	esac
+}
+
+do_node() {
+	step "Node.js (nvm ${NVM_VERSION})"
+	if ! load_nvm; then
+		# PROFILE=/dev/null: não deixa o instalador mexer no ~/.bashrc (o nosso já carrega o nvm)
+		run_sh "curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/${NVM_VERSION}/install.sh | PROFILE=/dev/null bash" \
+			|| { falhou "nvm"; return; }
+		[ "$DRY" = 1 ] || load_nvm
+	else
+		ok "nvm já instalado"
+	fi
+	if [ "$DRY" = 1 ]; then
+		run nvm install --lts; run nvm alias default 'lts/*'; npm_install pnpm bun
+		return
+	fi
+	if [ "$(nvm version 'lts/*' 2>/dev/null)" != "N/A" ] && [ -n "$(nvm version 'lts/*' 2>/dev/null)" ]; then
+		ok "Node LTS já instalado ($(nvm version 'lts/*'))"
+	else
+		nvm install --lts --latest-npm || falhou "Node LTS"
+	fi
+	nvm alias default 'lts/*' >/dev/null
+
+	# corepack não vem mais com o Node 25+, então pnpm e bun vão pelo npm
+	npm_install pnpm bun || falhou "pnpm/bun"
+	ok "node $(node -v 2>/dev/null)"
+}
+
+do_ai() {
+	step "Claude Code"
+	if has claude; then
+		ok "já instalado (ele se atualiza sozinho)"
+	else
+		# Instalador oficial: não precisa de Node e se atualiza sozinho; vai pra ~/.local/bin
+		run_sh 'curl -fsSL https://claude.ai/install.sh | bash' || falhou "Claude Code"
+	fi
+
+	step "Codex e Copilot CLI"
+	[ "$DRY" = 1 ] || load_nvm || true
+	if [ "$DRY" = 0 ] && ! has npm; then
+		falhou "Codex/Copilot: precisa do Node (marque o item node)"; return
+	fi
+	npm_install @openai/codex @github/copilot || falhou "Codex/Copilot"
+}
+
+do_python() {
+	step "Python"
+	case "$PM" in
+		brew) pkg_install python pipx uv ;;
+		apt) pkg_install python3 python3-pip python3-venv pipx ;;
+		dnf) pkg_install python3 python3-pip pipx ;;
+		pacman) pkg_install python python-pip python-pipx ;;
+	esac
+	if has uv; then
+		ok "uv já instalado ($(uv --version 2>/dev/null))"
+	elif [ "$PM" != brew ]; then
+		# UV_NO_MODIFY_PATH: o ~/.local/bin já está no PATH pelo nosso exports
+		run_sh 'curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh' || falhou "uv"
+	fi
+}
+
+go_tools() { # ferramentas que o vim-go usa
+	[ "$DRY" = 1 ] && { run go install golang.org/x/tools/gopls@latest github.com/jstemmer/gotags@latest; return; }
+	export PATH="/usr/local/go/bin:$HOME/go/bin:$PATH"
+	has go || return 0
+	go install golang.org/x/tools/gopls@latest && go install github.com/jstemmer/gotags@latest || falhou "gopls/gotags"
+}
+
+do_go() {
+	step "Go"
+	if [ "$PM" = brew ]; then pkg_install go; go_tools; return; fi
+	# Os pacotes das distros costumam estar velhos; pega a versão oficial
+	local ver arch
+	if [ "$DRY" = 1 ]; then run_sh "baixaria a última versão de https://go.dev/dl/ pra /usr/local/go"; return; fi
+	ver="$(curl -fsSL 'https://go.dev/VERSION?m=text' | head -1)" || { falhou "Go: não consegui ver a versão"; return; }
+	case "$(uname -m)" in x86_64) arch=amd64 ;; aarch64|arm64) arch=arm64 ;; *) falhou "Go: arquitetura $(uname -m)"; return ;; esac
+	if has go && [ "$(go env GOVERSION 2>/dev/null)" = "$ver" ]; then ok "$ver já instalado"; go_tools; return; fi
+	run_sh "curl -fsSL https://go.dev/dl/${ver}.linux-${arch}.tar.gz -o /tmp/go.tgz && sudo rm -rf /usr/local/go && sudo tar -C /usr/local -xzf /tmp/go.tgz && rm /tmp/go.tgz" \
+		&& ok "$ver em /usr/local/go" || falhou "Go"
+	go_tools
+}
+
+do_rust() {
+	step "Rust"
+	if has rustup || [ -x "$HOME/.cargo/bin/rustup" ]; then ok "rustup já instalado; atualizando"; run "${HOME}/.cargo/bin/rustup" update || falhou "rustup update"; return; fi
+	# --no-modify-path: o ~/.cargo/bin já está no PATH pelo nosso exports
+	run_sh "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path" || { falhou "Rust"; return; }
+	[ "$DRY" = 1 ] || [ -x "$HOME/.cargo/bin/rustup" ] || falhou "Rust (rustup não ficou em ~/.cargo/bin)"
+}
+
+do_clojure() {
+	step "Java + Clojure"
+	case "$PM" in
+		brew)
+			ensure_brew
+			if pkg_installed temurin || has java; then ok "Java já instalado"; else run brew install --cask temurin || falhou "Temurin"; fi
+			pkg_install clojure/tools/clojure leiningen rlwrap ;;
+		*)
+			case "$PM" in
+				apt) pkg_install default-jdk rlwrap ;;
+				dnf) pkg_install java-latest-openjdk-devel rlwrap ;;
+				pacman) pkg_install jdk-openjdk rlwrap ;;
+			esac
+			if ! has clojure; then
+				run_sh 'curl -fsSL https://github.com/clojure/brew-install/releases/latest/download/linux-install.sh -o /tmp/clj-install.sh && sudo bash /tmp/clj-install.sh && rm /tmp/clj-install.sh' || falhou "Clojure CLI"
+			fi
+			if ! has lein; then
+				run mkdir -p "$HOME/.local/bin"
+				run_sh "curl -fsSL https://codeberg.org/leiningen/leiningen/raw/branch/stable/bin/lein -o '$HOME/.local/bin/lein' && chmod +x '$HOME/.local/bin/lein'" || falhou "Leiningen"
+			fi ;;
+	esac
+}
+
+do_emacs() {
+	step "Emacs + Spacemacs"
+	case "$PM" in
+		brew) ensure_brew; run brew tap d12frosted/emacs-plus; pkg_install emacs-plus ;;
+		apt) pkg_install emacs ;;
+		dnf) pkg_install emacs ;;
+		pacman) pkg_install emacs ;;
+	esac
+	# Servidores de linguagem e ferramentas que o .spacemacs usa
+	[ "$DRY" = 1 ] || load_nvm || true
+	if [ "$DRY" = 1 ] || has npm; then
+		npm_install typescript typescript-language-server pyright yaml-language-server \
+			dockerfile-language-server-nodejs prettier import-js @agentclientprotocol/claude-agent-acp \
+			|| falhou "servidores de linguagem (npm)"
+	else
+		warn "sem Node: marque o item node pra instalar os servidores de linguagem do Spacemacs"
+	fi
+	if has rustup; then run rustup component add rust-analyzer; fi
+	if ! has clj-kondo; then
+		case "$PM" in
+			brew) pkg_install borkdude/brew/clj-kondo ;;
+			*) run_sh 'curl -fsSL https://raw.githubusercontent.com/clj-kondo/clj-kondo/master/script/install-clj-kondo -o /tmp/install-clj-kondo && sudo bash /tmp/install-clj-kondo && rm /tmp/install-clj-kondo' || falhou "clj-kondo" ;;
+		esac
+	fi
+
+	if [ -d "$HOME/.emacs.d/.git" ]; then
+		run git -C "$HOME/.emacs.d" pull --ff-only && ok "Spacemacs atualizado"
+	elif [ -e "$HOME/.emacs.d" ]; then
+		warn "$HOME/.emacs.d já existe e não é o Spacemacs; não mexi"
+	else
+		run git clone --depth 1 https://github.com/syl20bnr/spacemacs "$HOME/.emacs.d" || falhou "Spacemacs"
+	fi
+}
+
+do_macapps() {
+	step "Apps do Mac (setup/Brewfile)"
+	ensure_brew
+	# brew bundle já pula o que estiver instalado
+	run brew bundle --file "$DOTFILES/setup/Brewfile" || falhou "brew bundle (veja quais falharam acima)"
+}
+
+do_tailscale() {
+	step "Tailscale"
+	if has tailscale; then ok "já instalado"; return; fi
+	case "$OS" in
+		macos) ensure_brew; run brew install --cask tailscale || falhou "Tailscale" ;;
+		linux) run_sh 'curl -fsSL https://tailscale.com/install.sh | sh' && run sudo tailscale up || falhou "Tailscale" ;;
+	esac
+}
+
+do_nas() {
+	step "NAS"
+	local conf_dir="$HOME/.config/nas" conf="$HOME/.config/nas/config"
+	local NAS_HOST="" NAS_USER="" NAS_SHARES="sharedmusic projects backup" NAS_MOUNT="$HOME/nas"
+	# shellcheck disable=SC1090
+	[ -f "$conf" ] && source "$conf"
+
+	if [ "$DRY" = 1 ]; then
+		printf '%s  (perguntaria endereço, usuário e pastas do NAS, salvaria em %s e montaria as pastas)%s\n' "$DIM" "$conf" "$R"
+		return
+	fi
+
+	echo "  Endereço do NAS: IP da rede (ex: 192.168.x.x), nome na rede ou nome no Tailscale."
+	read -r -p "  Endereço [${NAS_HOST}]: " a; NAS_HOST="${a:-$NAS_HOST}"
+	read -r -p "  Usuário do NAS [${NAS_USER:-$USER}]: " a; NAS_USER="${a:-${NAS_USER:-$USER}}"
+	read -r -p "  Pastas compartilhadas [${NAS_SHARES}]: " a; NAS_SHARES="${a:-$NAS_SHARES}"
+	read -r -p "  Onde montar [${NAS_MOUNT}]: " a; NAS_MOUNT="${a:-$NAS_MOUNT}"
+	[ -z "$NAS_HOST" ] && { falhou "NAS: sem endereço"; return; }
+
+	mkdir -p "$conf_dir" "$NAS_MOUNT"
+	cat > "$conf" <<EOF
+# Config do comando \`nas\` (gerado pelo install.sh)
+NAS_HOST="$NAS_HOST"
+NAS_USER="$NAS_USER"
+NAS_SHARES="$NAS_SHARES"
+NAS_MOUNT="$NAS_MOUNT"
+EOF
+	ok "config salva em $conf"
+
+	if [ "$OS" = macos ]; then
+		ok "No Mac a senha fica no Chaves (Keychain): o primeiro \`nas mount\` pergunta e guarda."
+	else
+		pkg_install cifs-utils
+		local cred="$conf_dir/credentials"
+		if [ ! -f "$cred" ] || ask_yn "Trocar a senha salva do NAS?" n; then
+			local pw
+			read -r -s -p "  Senha do NAS pra $NAS_USER (fica só em $cred, com permissão 600): " pw; echo
+			( umask 077; printf 'username=%s\npassword=%s\n' "$NAS_USER" "$pw" > "$cred" )
+			unset pw
+			ok "senha salva em $cred"
+		fi
+		if ask_yn "Montar as pastas automaticamente ao ligar (adiciona no /etc/fstab)?" n; then
+			local s line
+			for s in $NAS_SHARES; do
+				mkdir -p "$NAS_MOUNT/$s"
+				line="//$NAS_HOST/$s $NAS_MOUNT/$s cifs credentials=$cred,uid=$(id -u),gid=$(id -g),iocharset=utf8,nofail,_netdev 0 0"
+				if grep -qF "//$NAS_HOST/$s " /etc/fstab; then
+					ok "$s já está no fstab"
+				else
+					echo "$line" | sudo tee -a /etc/fstab >/dev/null && ok "$s adicionado ao fstab"
+				fi
+			done
+		fi
+	fi
+
+	if ask_yn "Montar as pastas agora?" s; then
+		"$DOTFILES/bin/nas" mount || falhou "NAS: não montou (o NAS está ligado e na mesma rede/Tailscale?)"
+	fi
+}
+
+# ================= MENU =================
+
+usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; }
+
+list_items() {
+	local i
+	for i in "${ITENS[@]}"; do
+		item_ok_here "$i" || continue
+		printf '  %-10s %s\n' "$(item_field "$i" 0)" "$(item_field "$i" 1)"
+	done
+}
+
+SEL=()
+menu() {
+	local ids=() descs=() i n
+	for i in "${ITENS[@]}"; do
+		item_ok_here "$i" || continue
+		ids+=("$(item_field "$i" 0)"); descs+=("$(item_field "$i" 1)"); SEL+=("$(item_field "$i" 3)")
+	done
+	while true; do
+		clear 2>/dev/null || true
+		printf '%sconfigfiles%s · sistema: %s%s%s\n\n' "$B" "$R" "$B" "$OS" "$R"
+		for n in "${!ids[@]}"; do
+			if [ "${SEL[$n]}" = 1 ]; then printf '  %s[x]%s' "$GRN" "$R"; else printf '  [ ]'; fi
+			printf ' %2d  %-10s %s%s%s\n' $((n + 1)) "${ids[$n]}" "$DIM" "${descs[$n]}" "$R"
+		done
+		printf '\n  Números (ex: 3 5 7) marcam/desmarcam · %sa%s todos · %sn%s nenhum · %sEnter%s instala · %sq%s sai\n' "$B" "$R" "$B" "$R" "$B" "$R" "$B" "$R"
+		read -r -p "  > " ans
+		case "$ans" in
+			"") break ;;
+			q|Q) exit 0 ;;
+			a|A) for n in "${!SEL[@]}"; do SEL[$n]=1; done ;;
+			n|N) for n in "${!SEL[@]}"; do SEL[$n]=0; done ;;
+			*) for n in $ans; do
+					if [[ $n =~ ^[0-9]+$ ]] && (( n >= 1 && n <= ${#ids[@]} )); then
+						SEL[n-1]=$(( 1 - SEL[n-1] ))
+					fi
+				done ;;
+		esac
+	done
+	CHOSEN=()
+	for n in "${!ids[@]}"; do [ "${SEL[$n]}" = 1 ] && CHOSEN+=("${ids[$n]}"); done
+}
+
+# ================= MAIN =================
+
+CHOSEN=()
+MODE=menu
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--all) MODE=all ;;
+		--only) shift; IFS=',' read -r -a CHOSEN <<<"${1:-}"; MODE=only ;;
+		--only=*) IFS=',' read -r -a CHOSEN <<<"${1#--only=}"; MODE=only ;;
+		--dry-run) DRY=1 ;;
+		-y|--yes) YES=1 ;;
+		--list) list_items; exit 0 ;;
+		-h|--help) usage; exit 0 ;;
+		*) err "opção desconhecida: $1"; usage; exit 1 ;;
+	esac
+	shift
+done
+
+case "$MODE" in
+	all) for i in "${ITENS[@]}"; do item_ok_here "$i" && CHOSEN+=("$(item_field "$i" 0)"); done ;;
+	menu) if [ -t 0 ]; then menu; else err "sem terminal pra mostrar o menu; use --all ou --only"; exit 1; fi ;;
+	only) for c in "${CHOSEN[@]}"; do
+			found=0; for i in "${ITENS[@]}"; do [ "$(item_field "$i" 0)" = "$c" ] && item_ok_here "$i" && found=1; done
+			[ "$found" = 1 ] || { err "item '$c' não existe ou não serve pra $OS (veja --list)"; exit 1; }
+		done ;;
+esac
+
+[ ${#CHOSEN[@]} -eq 0 ] && { warn "nada marcado"; exit 0; }
+printf '\n%sVou instalar:%s %s%s\n' "$B" "$R" "${CHOSEN[*]}" "$([ "$DRY" = 1 ] && echo '  (dry-run)')"
+
+# Pede a senha do sudo uma vez no começo (não precisa no Mac se só tiver brew)
+if [ "$DRY" = 0 ] && [ "$OS" != macos ] && [[ " ${CHOSEN[*]} " != " dotfiles " ]]; then
+	sudo -v || { err "precisa de sudo"; exit 1; }
+fi
+
+for c in "${CHOSEN[@]}"; do "do_$c"; done
+
+echo
+if [ ${#FALHAS[@]} -gt 0 ]; then
+	printf '%sNão deu certo:%s\n' "$YLW$B" "$R"
+	printf '  - %s\n' "${FALHAS[@]}"
+	echo "  Rode de novo depois de resolver; o que já foi instalado é pulado."
+	exit 1
+else
+	printf '%sPronto!%s Abra um terminal novo (ou rode: exec bash -l).\n' "$GRN$B" "$R"
+fi

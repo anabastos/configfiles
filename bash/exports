@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# Variáveis de ambiente e PATH. Cada ferramenta só entra se estiver instalada
+# naquela máquina, então o mesmo arquivo serve no Mac, no Linux e no WSL.
+
+# Coloca uma pasta no começo/fim do PATH só se ela existir e ainda não estiver lá
+path_prepend() { [ -d "$1" ] && [[ ":$PATH:" != *":$1:"* ]] && PATH="$1:$PATH"; return 0; }
+path_append()  { [ -d "$1" ] && [[ ":$PATH:" != *":$1:"* ]] && PATH="$PATH:$1"; return 0; }
+
+# Homebrew (Mac M1+/Intel e Linuxbrew) — primeiro, pros outros acharem o brew
+for _brew in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+	if [ -x "$_brew" ]; then
+		eval "$("$_brew" shellenv)"
+		break
+	fi
+done
+unset _brew
+
+# Binários pessoais
+path_prepend "$HOME/.local/bin"
+path_prepend "$HOME/bin"
+
+# Idioma: en_US.UTF-8 se existir; senão C.UTF-8 (Ubuntu/WSL recém-instalado
+# não tem en_US e reclamaria com "setlocale: cannot change locale")
+if locale -a 2>/dev/null | grep -qiE '^en_US\.utf-?8$'; then
+	export LANG='en_US.UTF-8'
+else
+	export LANG='C.UTF-8'
+fi
+
+# Editor
+export EDITOR='vim'
+export VISUAL="$EDITOR"
+
+# GPG (assinatura de commits)
+GPG_TTY=$(tty 2>/dev/null)
+export GPG_TTY
+export PINENTRY_USER_DATA="USE_CURSES=1"
+
+# Histórico do bash e do node
+export HISTSIZE='32768'
+export HISTFILESIZE="${HISTSIZE}"
+export NODE_REPL_HISTORY=~/.node_history
+export NODE_REPL_HISTORY_SIZE='32768'
+export NODE_REPL_MODE='sloppy'
+
+# Python
+export PYTHONIOENCODING='UTF-8'
+
+# --- Linguagens e ferramentas (todas opcionais) ---
+
+# pnpm (Mac: ~/Library/pnpm · Linux: ~/.local/share/pnpm)
+for _d in "$HOME/Library/pnpm" "$HOME/.local/share/pnpm"; do
+	if [ -d "$_d" ]; then export PNPM_HOME="$_d"; path_prepend "$PNPM_HOME"; break; fi
+done
+unset _d
+
+# Node via nvm (instalado pelo brew ou pelo script oficial)
+export NVM_DIR="$HOME/.nvm"
+if [ -s "$NVM_DIR/nvm.sh" ]; then
+	source "$NVM_DIR/nvm.sh"
+	[ -s "$NVM_DIR/bash_completion" ] && source "$NVM_DIR/bash_completion"
+elif [ -n "$HOMEBREW_PREFIX" ] && [ -s "$HOMEBREW_PREFIX/opt/nvm/nvm.sh" ]; then
+	source "$HOMEBREW_PREFIX/opt/nvm/nvm.sh"
+	[ -s "$HOMEBREW_PREFIX/opt/nvm/etc/bash_completion.d/nvm" ] && source "$HOMEBREW_PREFIX/opt/nvm/etc/bash_completion.d/nvm"
+fi
+
+# Go
+export GOPATH="$HOME/go"
+path_append "$GOPATH/bin"
+path_append /usr/local/go/bin
+
+# Rust
+path_prepend "$HOME/.cargo/bin"
+
+# Bun
+path_prepend "$HOME/.bun/bin"
+
+# Ruby (Ruby do brew no Mac, rvm em qualquer lugar)
+[ -n "$HOMEBREW_PREFIX" ] && path_prepend "$HOMEBREW_PREFIX/opt/ruby/bin"
+path_append "$HOME/.rvm/bin"
+export MOBILE_CACHE_WRITE=false
+
+# Postgres do brew
+[ -n "$HOMEBREW_PREFIX" ] && path_prepend "$HOMEBREW_PREFIX/opt/postgresql@15/bin"
+
+# Flutter
+path_append "$HOME/flutter/bin"
+
+# Android SDK (Mac: ~/Library/Android/sdk · Linux: ~/Android/Sdk)
+for _d in "$HOME/Library/Android/sdk" "$HOME/Android/Sdk"; do
+	if [ -d "$_d" ]; then export ANDROID_HOME="$_d"; path_append "$ANDROID_HOME/platform-tools"; break; fi
+done
+unset _d
+
+# Java: no Mac pergunta pro sistema qual JDK está instalado; no Linux, usa o padrão
+if [ -x /usr/libexec/java_home ] && /usr/libexec/java_home >/dev/null 2>&1; then
+	JAVA_HOME="$(/usr/libexec/java_home)"
+	export JAVA_HOME
+fi
+
+# Clojure / Leiningen
+export LEIN_USE_BOOTCLASSPATH=no
+
+# Google Cloud SDK (brew, instalação manual em ~/google-cloud-sdk ou apt)
+for _d in "$HOMEBREW_PREFIX/share/google-cloud-sdk" "$HOME/google-cloud-sdk"; do
+	if [ -f "$_d/path.bash.inc" ]; then
+		source "$_d/path.bash.inc"
+		[ -f "$_d/completion.bash.inc" ] && source "$_d/completion.bash.inc"
+		break
+	fi
+done
+unset _d
+
+export PATH
