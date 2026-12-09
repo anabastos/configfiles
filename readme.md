@@ -272,8 +272,11 @@ No fim do prompt fica um `λ`: verde se o último comando deu certo, rosa se fal
 ## tmux
 
 `~/.tmux.conf` usa `TERM=tmux-256color` dentro do tmux (nunca o nome do terminal de fora, tipo `ratty`), liga
-truecolor, mouse, Esc sem atraso pro vim, painéis novos na mesma pasta e `Ctrl-h/j/k/l` andando entre painéis do tmux e
-janelas do vim. `prefixo r` recarrega a config.
+truecolor, mouse, Esc sem atraso pro vim e painéis novos na mesma pasta. `prefixo h/j/k/l` anda entre painéis (o
+`Ctrl-h/j/k/l` sem prefixo fica pro bash: apagar, limpar a tela, apagar até o fim). `prefixo r` recarrega a config.
+
+Copiar e colar no Ratty com tmux: selecione com o mouse, que o tmux copia pra área de transferência do sistema
+(precisa de `wl-copy` ou `xclip`, que o item `base` instala); cole com `Ctrl+Shift+V` ou `Ctrl+Alt+V`.
 
 Quem abre o tmux é o **Ratty** (`[shell]` no `terminal/ratty.toml`): toda janela do Ratty entra na sessão `default`, e
 os outros terminais (editor, ssh) ficam com um bash normal. Pra abrir o tmux sozinho em qualquer terminal, ponha

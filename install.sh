@@ -240,7 +240,8 @@ do_base() {
 			fi ;;
 		apt)
 			pkg_install git git-lfs curl wget ca-certificates gnupg unzip zip build-essential \
-				vim neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy gh glab bind9-dnsutils
+				vim neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy gh glab bind9-dnsutils \
+				wl-clipboard xclip
 			# diff-so-fancy não está no apt do Ubuntu 24.04: vai pelo npm se tiver Node
 			if ! has diff-so-fancy; then
 				load_nvm 2>/dev/null || true
@@ -248,10 +249,11 @@ do_base() {
 			fi ;;
 		dnf)
 			pkg_install git git-lfs curl wget gnupg2 unzip zip gcc make \
-				vim-enhanced neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch gh glab bind-utils ;;
+				vim-enhanced neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch gh glab bind-utils \
+				wl-clipboard xclip ;;
 		pacman)
 			pkg_install git git-lfs curl wget gnupg unzip zip base-devel \
-				vim neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy github-cli glab bind ;;
+				vim neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy github-cli glab bind wl-clipboard xclip ;;
 	esac
 }
 
