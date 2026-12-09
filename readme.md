@@ -266,7 +266,9 @@ Exemplo de `~/.gitconfig.local` com assinatura:
 
 O bashrc usa o **Starship** com o tema de [`prompt/starship.toml`](prompt) e mostra a arte de `prompt/art.txt`
 ao abrir o terminal. Se algum dos dois não existir, ele só pula.
-A arte só aparece no primeiro terminal: nem em painel do tmux nem em shell aberto dentro de outro.
+A arte sai com um arco-íris que corre e faíscas piscando por meio segundo e para colorida (`prompt/art.sh`;
+`ART_FRAMES=0` no `~/.bashrc.local` desliga a animação). Só aparece no primeiro terminal: nem em painel do tmux nem
+em shell aberto dentro de outro.
 No fim do prompt fica um `λ`: verde se o último comando deu certo, rosa se falhou.
 
 ## tmux

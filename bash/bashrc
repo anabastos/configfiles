@@ -82,7 +82,9 @@ fi
 # Só no primeiro terminal: nem em cada painel do tmux nem em shell aberto
 # de dentro de outro (editor, `bash` dentro do bash).
 if [ -z "${TMUX:-}" ] && [ "${SHLVL:-1}" -le 1 ]; then
-	if [ -f "$DOTFILES/prompt/art.txt" ]; then
+	if [ -x "$DOTFILES/prompt/art.sh" ] && [ -f "$DOTFILES/prompt/art.txt" ]; then
+		"$DOTFILES/prompt/art.sh" "$DOTFILES/prompt/art.txt"
+	elif [ -f "$DOTFILES/prompt/art.txt" ]; then
 		cat "$DOTFILES/prompt/art.txt"
 	elif command -v fastfetch >/dev/null 2>&1; then
 		fastfetch
