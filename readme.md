@@ -229,7 +229,9 @@ segredo rm NOME
 segredo check                   # permissão 600 e procura token esquecido no gitconfig/bashrc.local/repo
 ```
 
-Nunca coloque token no `~/.gitconfig` (nem em `url … insteadOf`): pro GitLab use `glab auth login`, que o git passa a usar sozinho.
+Nunca coloque token no `~/.gitconfig` (nem em `url … insteadOf`): use `gh auth login` / `glab auth login` e rode o item
+`maquina`, que liga o git a esses logins no `~/.gitconfig.local`. Não rode `gh auth setup-git` nem `git config --global`:
+o `~/.gitconfig` é link pro repositório, e eles escreveriam lá dentro. Use `git config -f ~/.gitconfig.local …`.
 
 Exemplo de `~/.gitconfig.local` com assinatura:
 

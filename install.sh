@@ -364,6 +364,18 @@ do_maquina() {
 		ok "git usa o login do glab no gitlab.com (se precisar: glab auth login)"
 	fi
 
+	# GitHub: mesma ideia com o gh. Vai pro .gitconfig.local porque o ~/.gitconfig
+	# é link pro repositório (um `gh auth setup-git` escreveria dentro dele).
+	if has gh; then
+		local h
+		for h in https://github.com https://gist.github.com; do
+			git config -f "$gl" --unset-all "credential.$h.helper" 2>/dev/null || true
+			git config -f "$gl" --add "credential.$h.helper" ''
+			git config -f "$gl" --add "credential.$h.helper" "!$(command -v gh) auth git-credential"
+		done
+		ok "git usa o login do gh no github.com (se precisar: gh auth login)"
+	fi
+
 	# ~/.bashrc.local
 	local body=""
 	if [ -S /var/run/docker.sock ] && ask_yn "Forçar o Docker do sistema (DOCKER_HOST=unix:///var/run/docker.sock; útil se sobrou o podman-docker)?" n; then
