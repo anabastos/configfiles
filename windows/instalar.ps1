@@ -4,8 +4,9 @@
 #   instalar.ps1            menu pra escolher
 #   instalar.ps1 -Tudo      instala tudo que vem marcado
 #   instalar.ps1 -Lista     so mostra os itens
+#   instalar.ps1 -Somente "Git.Git,wsl,dotfiles"   so esses (Id do winget ou acao), sem menu
 
-param([switch]$Tudo, [switch]$Lista)
+param([switch]$Tudo, [switch]$Lista, [string]$Somente)
 
 $ErrorActionPreference = 'Continue'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -86,7 +87,14 @@ function Read-Numeros($texto) {
   $nums | Where-Object { $_ -ge 1 -and $_ -le $itens.Count }
 }
 
-if (-not $Tudo) {
+if ($Somente) {
+  $quero = $Somente -split '[,; ]+' | Where-Object { $_ }
+  for ($i = 0; $i -lt $itens.Count; $i++) {
+    $sel[$i] = ($quero -contains $itens[$i].Id) -or ($quero -contains $itens[$i].Acao)
+  }
+  $desconhecidos = $quero | Where-Object { $q = $_; -not ($itens | Where-Object { $_.Id -eq $q -or $_.Acao -eq $q }) }
+  if ($desconhecidos) { Write-Host "Ignorando itens desconhecidos: $($desconhecidos -join ', ')" -ForegroundColor Yellow }
+} elseif (-not $Tudo) {
   while ($true) {
     Clear-Host
     Write-Host "configfiles - instalador do Windows`n" -ForegroundColor Cyan

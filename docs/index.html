@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configfiles da Ana</title>
+<meta name="claude:search" content="Guia interativo para montar um ambiente de desenvolvimento do zero no macOS, Ubuntu, Fedora, Arch, WSL ou Windows. Escolha o sistema, marque o que quer instalar e copie os comandos gerados numa janela de terminal. Parece um assistente de instalação com o prompt Starship rosa e verde.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/* VOICE everyday technical guide, friendly and exact
+   IDEA her own terminal: the Starship prompt (pink stars, neon-green user badge, grey path badge) wrapped around a setup wizard
+   PICTURE a large terminal window that rewrites its commands live as items are ticked
+   COLOUR white ground, ink #15151c, pink #cd4b87 leads, neon green #39ff14 only inside the terminal, graphite #2b2d38 panels
+   TYPE Inter Tight 700 display + Inter text, JetBrains Mono inside the terminal
+   LAYOUT laptop: title row, OS tabs, checklist left / terminal right; phone: title, tabs, terminal, checklist */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121218);--ink:light-dark(#15151c,#ececf2);--soft:light-dark(#5b5d6b,#a7a9b8);--line:light-dark(#e4e4ea,#2c2d38);--panel:light-dark(#f6f5f8,#1a1a22);--pink:light-dark(#b8326f,#ec6aa6);--pinkbg:light-dark(#fbe9f1,#3a1f2d);--term:#1d1e27;--termink:#e6e6ee;--neon:#39ff14;--grey:#42485d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;text-wrap:balance}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+code{overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-bottom:12px}
+.top .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(34px,5vw,52px);margin:0}
+.top h1 span{color:var(--pink)}
+.top p{margin:8px 0 0;color:var(--soft);max-width:60ch}
+.repo{font-size:14px;color:var(--soft)}
+.repo a{color:var(--pink);font-weight:600}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.tabs button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.tabs button:hover{border-color:var(--pink)}
+.tabs button[aria-selected=true]{background:var(--pink);border-color:var(--pink);color:#fff}
+.tabs button:focus-visible,.item input:focus-visible+span,.copy:focus-visible,.mini button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>Montar o ambiente <span>★</span> do zero</h1>
+      <p>Escolha o sistema, marque o que quer e copie os comandos. Pode rodar de novo quantas vezes quiser: o que já estiver instalado é pulado.</p>
+    </div>
+    <div class="repo">Repositório: <a href="https://github.com/anabastos/configfiles">anabastos/configfiles</a></div>
+  </div>
+  <div class="wrap"><nav class="tabs" id="tabs" role="tablist" aria-label="Sistema operacional"></nav></div>
+</header>
+
+<style>
+.main .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+.pick h2,.steps h2{font-size:24px;margin:0 0 6px}
+.pick .hint{color:var(--soft);font-size:14px;margin:0 0 12px}
+.mini{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.mini button{font:600 14px Inter,sans-serif;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.mini button:hover{border-color:var(--pink)}
+.cat{font:700 13px Inter,sans-serif;color:var(--soft);margin:14px 0 4px}
+.item{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;cursor:pointer;border:1px solid transparent}
+.item:hover{background:var(--panel)}
+.item input{position:absolute;opacity:0;width:1px;height:1px}
+.item .box{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid var(--line);margin-top:2px;display:grid;place-items:center;transition:background .15s}
+.item input:checked+.box{background:var(--pink);border-color:var(--pink)}
+.item input:checked+.box::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.item b{display:block;font-weight:600}
+.item small{display:block;color:var(--soft);font-size:14px;line-height:1.4}
+.item .tag{font:400 12.5px "JetBrains Mono",monospace;color:var(--pink);margin-left:6px}
+.term{position:sticky;top:16px;background:var(--term);color:var(--termink);border-radius:16px;box-shadow:0 18px 40px -24px #0008;overflow:hidden}
+.bar{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#272834}
+.bar i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.bar i+i{background:#febc2e}.bar i+i+i{background:#28c840}
+.bar span{margin-left:8px;font:13px "JetBrains Mono",monospace;color:#a3a5b5;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.copy{font:600 14px Inter,sans-serif;min-height:36px;padding:0 14px;border:0;border-radius:8px;background:var(--neon);color:#0b0b0f;cursor:pointer}
+.screen{padding:18px 18px 22px;font:14px/1.65 "JetBrains Mono",monospace;min-height:340px}
+.prompt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:14px 0 4px}
+.prompt:first-child{margin-top:0}
+.star{color:#cd4b87}
+.u{background:var(--neon);color:#000;padding:0 6px;border-radius:3px;font-weight:700}
+.d{background:var(--grey);color:#e8e8ee;padding:0 6px;border-radius:3px}
+.cmt{color:#8e90a3}
+.cmd{white-space:pre-wrap;overflow-wrap:anywhere;color:#fff}
+.cmd .k{color:#7fd6ff}
+.sum{margin:14px 0 0;padding-top:12px;border-top:1px dashed #3a3c4a;color:#a3a5b5;font-size:13px}
+.sum b{color:var(--neon);font-weight:400}
+@media(max-width:860px){.main .wrap{grid-template-columns:minmax(0,1fr)}.term{position:static;order:-1}}
+</style>
+<main class="band main" style="padding-top:8px">
+  <div class="wrap">
+    <section class="pick" aria-labelledby="pick-h">
+      <h2 id="pick-h">O que instalar</h2>
+      <p class="hint" id="hint"></p>
+      <div class="mini"><button type="button" data-set="def">Padrão</button><button type="button" data-set="all">Tudo</button><button type="button" data-set="none">Nada</button></div>
+      <div id="list"></div>
+    </section>
+    <section class="term" aria-label="Comandos para copiar">
+      <div class="bar"><i></i><i></i><i></i><span id="shell">Terminal</span><button class="copy" id="copy" type="button">Copiar</button></div>
+      <div class="screen" id="screen" aria-live="polite"></div>
+    </section>
+  </div>
+</main>
+
+<style>
+.steps .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.steps ol{margin:12px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps ol li{counter-increment:s;position:relative;padding:0 0 16px 46px}
+.steps ol li::before{content:counter(s);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;background:var(--pinkbg);color:var(--pink);font:700 15px "Inter Tight",sans-serif;display:grid;place-items:center}
+.steps li b{display:block}
+.steps code{font-size:14px;background:var(--panel);padding:1px 6px;border-radius:5px}
+.after{background:var(--panel);border-radius:16px;padding:20px 22px}
+.after h3{font-size:20px;margin:0 0 8px}
+.after ul{margin:0 0 14px;padding-left:20px}
+.after li{margin:4px 0}
+@media(max-width:860px){.steps .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band steps" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <div>
+      <h2 id="steps-h">Passo a passo</h2>
+      <ol id="steps"></ol>
+    </div>
+    <div class="after">
+      <h3>Depois de instalar</h3>
+      <ul id="after"></ul>
+      <h3>Se algo der errado</h3>
+      <ul>
+        <li>Rode o mesmo comando de novo: o que já foi instalado é pulado e o resumo final mostra o que falhou.</li>
+        <li>Ícones viram quadradinhos: escolha a fonte <b>JetBrainsMono Nerd Font</b> no terminal.</li>
+        <li>Quer ver antes de fazer? Acrescente <code>--dry-run</code> no comando do Mac/Linux.</li>
+        <li>Os arquivos antigos ficam em <code>~/.dotfiles-backup/&lt;data&gt;/</code>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const RAW = 'https://raw.githubusercontent.com/anabastos/configfiles/master';
+const UNIX = [
+  ['dotfiles','Dotfiles','liga bashrc, gitconfig, vimrc, spacemacs e o comando nas ao repositório (com backup)',1,'mlw'],
+  ['base','Ferramentas de terminal','git, vim, neovim, ripgrep, fzf, jq, tree, htop, gh, diff-so-fancy',1,'mlw'],
+  ['prompt','Prompt','Starship + fonte JetBrainsMono Nerd Font',1,'mlw'],
+  ['node','Node.js','nvm + Node LTS + pnpm + bun',1,'mlw'],
+  ['ai','IA no terminal','Claude Code (instalador oficial) + Codex e Copilot CLI',1,'mlw'],
+  ['python','Python','Python 3 + pipx + uv',1,'mlw'],
+  ['rust','Rust','rustup + toolchain estável',1,'mlw'],
+  ['clojure','Clojure','Java + Clojure CLI + Leiningen',1,'mlw'],
+  ['go','Go','Go oficial mais novo + gopls e gotags',0,'mlw'],
+  ['emacs','Emacs + Spacemacs','com servidores de linguagem, rust-analyzer e clj-kondo',0,'mlw'],
+  ['macapps','Apps do Mac','tudo do Brewfile: Claude, Dia, Chrome, VS Code, TIDAL, Spotify…',0,'m'],
+  ['nas','NAS de casa','monta sharedmusic, projects e backup + comando nas',0,'mlw'],
+  ['tailscale','Tailscale','acesso ao NAS fora de casa',0,'ml'],
+];
+const WIN = [{"c":"Dev","n":"Git","id":"Git.Git","d":true},{"c":"Dev","n":"VS Code","id":"Microsoft.VisualStudioCode","d":true},{"c":"Dev","n":"Visual Studio 2026 Community","id":"Microsoft.VisualStudio.Community","d":true},{"c":"Dev","n":".NET 10 SDK","id":"Microsoft.DotNet.SDK.10","d":true},{"c":"Dev","n":"nvm-windows + Node.js LTS","id":"CoreyButler.NVMforWindows","d":true},{"c":"Dev","n":"Node.js LTS avulso (so se NAO usar o nvm)","id":"OpenJS.NodeJS.LTS","d":false},{"c":"Dev","n":"Bun","id":"Oven-sh.Bun","d":true},{"c":"Dev","n":"Python 3.14","id":"Python.Python.3.14","d":true},{"c":"Dev","n":"uv (gerenciador de Python)","id":"astral-sh.uv","d":true},{"c":"Dev","n":"Rust (rustup)","id":"Rustlang.Rustup","d":true},{"c":"Dev","n":"Java (Oracle JRE)","id":"Oracle.JavaRuntimeEnvironment","d":true},{"c":"Dev","n":"Docker Desktop","id":"Docker.DockerDesktop","d":true},{"c":"Dev","n":"Postman","id":"Postman.Postman","d":true},{"c":"Dev","n":"Beekeeper Studio","id":"beekeeper-studio.beekeeper-studio","d":true},{"c":"Dev","n":"Fonte JetBrainsMono Nerd Font (icones do prompt)","id":"DEVCOM.JetBrainsMonoNerdFont","d":true},{"c":"Dev","n":"Claude Code","id":"Anthropic.ClaudeCode","d":true},{"c":"Dev","n":"CLIs de IA: Codex e Copilot (npm)","id":"ai","d":true},{"c":"Internet","n":"Claude (app)","id":"Anthropic.Claude","d":true},{"c":"Internet","n":"Dia (navegador; abre a pagina de download)","id":"dia","d":true},{"c":"Internet","n":"Google Chrome","id":"Google.Chrome","d":true},{"c":"Internet","n":"Discord","id":"Discord.Discord","d":true},{"c":"Internet","n":"Telegram","id":"Telegram.TelegramDesktop","d":true},{"c":"Internet","n":"Zoom","id":"Zoom.Zoom","d":true},{"c":"Internet","n":"Thunderbird","id":"Mozilla.Thunderbird","d":true},{"c":"Internet","n":"Tailscale","id":"Tailscale.Tailscale","d":true},{"c":"Trabalho","n":"Notion","id":"Notion.Notion","d":true},{"c":"Trabalho","n":"Notion Calendar","id":"Notion.NotionCalendar","d":true},{"c":"Trabalho","n":"Microsoft 365 / Office","id":"Microsoft.Office","d":true},{"c":"Midia","n":"TIDAL","id":"TIDALMusicAS.TIDAL","d":true},{"c":"Midia","n":"Spotify","id":"Spotify.Spotify","d":true},{"c":"Midia","n":"VLC","id":"VideoLAN.VLC","d":true},{"c":"Midia","n":"OBS Studio","id":"OBSProject.OBSStudio","d":true},{"c":"Midia","n":"Audacity","id":"Audacity.Audacity","d":true},{"c":"Midia","n":"LMMS","id":"LMMS.LMMS","d":true},{"c":"Midia","n":"MuseScore 4","id":"MuseScore.MuseScore","d":true},{"c":"Midia","n":"Muse Hub","id":"Muse.MuseHub","d":true},{"c":"Jogos","n":"Steam","id":"Valve.Steam","d":true},{"c":"Jogos","n":"osu!lazer","id":"ppy.osu","d":true},{"c":"Jogos","n":"League of Legends (Riot Client)","id":"RiotGames.LeagueOfLegends.BR","d":true},{"c":"Utilit.","n":"7-Zip","id":"7zip.7zip","d":true},{"c":"Utilit.","n":"WizTree","id":"AntibodySoftware.WizTree","d":true},{"c":"Sistema","n":"WSL + Ubuntu","id":"wsl","d":true},{"c":"Sistema","n":"Configfiles no WSL (roda o install.sh dentro do Ubuntu)","id":"dotfiles","d":true},{"c":"Sistema","n":"NAS: mapear as pastas do NAS como unidades (M:, P:, B:)","id":"nas","d":false}];
+const OS = {
+  macos:{label:'macOS',shell:'Terminal — bash',k:'m',pre:[],
+    steps:[['Abra o Terminal','Aplicativos → Utilitários → Terminal.'],['Cole o comando','Na primeira vez o macOS pede as Ferramentas de Linha de Comando do Xcode: aceite e cole de novo.'],['Escolha a fonte','No Terminal ou iTerm2, use JetBrainsMono Nerd Font.'],['Abra um terminal novo','O prompt rosa e verde aparece.']]},
+  ubuntu:{label:'Ubuntu / Debian',shell:'bash',k:'l',pre:['sudo apt update && sudo apt install -y curl'],
+    steps:[['Abra o terminal','Ctrl+Alt+T no Ubuntu.'],['Cole os comandos','O sudo pede sua senha uma vez no começo.'],['Escolha a fonte','Nas preferências do terminal, use JetBrainsMono Nerd Font.'],['Abra um terminal novo','Pacotes que a sua versão não tem são só avisados.']]},
+  fedora:{label:'Fedora',shell:'bash',k:'l',pre:['sudo dnf install -y curl'],
+    steps:[['Abra o terminal','Atividades → Terminal.'],['Cole os comandos','O sudo pede sua senha uma vez.'],['Escolha a fonte','JetBrainsMono Nerd Font nas preferências do terminal.'],['Abra um terminal novo','Pronto.']]},
+  arch:{label:'Arch',shell:'bash',k:'l',pre:['sudo pacman -S --needed curl'],
+    steps:[['Abra o terminal','Qualquer um serve.'],['Cole os comandos','Usa pacman --needed, então não reinstala nada.'],['Escolha a fonte','JetBrainsMono Nerd Font no seu terminal.'],['Abra um terminal novo','Pronto.']]},
+  wsl:{label:'WSL (Ubuntu no Windows)',shell:'Ubuntu — bash',k:'w',pre:['sudo apt update && sudo apt install -y curl'],
+    steps:[['Instale o WSL','No PowerShell como administrador: wsl --install -d Ubuntu. Reinicie.'],['Crie seu usuário','Abra Ubuntu no menu Iniciar e escolha usuário e senha.'],['Cole os comandos','Dentro do Ubuntu.'],['Fonte no Windows Terminal','Configurações → Ubuntu → Aparência → JetBrainsMono Nerd Font (o instalador do Windows instala a fonte).']]},
+  windows:{label:'Windows',shell:'PowerShell',k:'win',
+    steps:[['Abra o PowerShell','Menu Iniciar → PowerShell (não precisa ser administrador; o Windows pede permissão quando precisar).'],['Cole os comandos','Ou baixe o repositório e dê dois cliques em windows\\INSTALAR.cmd para usar o menu.'],['Reinicie se instalou o WSL','Depois abra o Ubuntu uma vez e rode de novo só com “Configfiles no WSL”.'],['Siga na aba WSL','Pra configurar o terminal dentro do Ubuntu.']]},
+};
+const AFTER = {
+  unix:['Abra um terminal novo (ou rode <code>exec bash -l</code>).','Ligue a assinatura de commits em <code>~/.gitconfig.local</code>, se quiser.','<code>gh auth login</code> e <code>claude</code> pra fazer login.','No Vim, os plugins se instalam sozinhos ao abrir.','No Emacs, o Spacemacs baixa os pacotes na primeira vez; depois <code>SPC f e v</code> valida a config.','NAS: <code>nas mount</code>, <code>nas status</code>, <code>nas umount</code>.'],
+  windows:['Faça login no Claude, Discord, Spotify/TIDAL e Steam.','Se marcou o NAS, as pastas aparecem como M:, P: e B:.','Abra o Ubuntu e siga a aba WSL pro terminal.','Pra atualizar tudo depois: <code>winget upgrade --all</code>.']
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let os = 'ubuntu';
+const sel = {};
+
+function items(){
+  if (os === 'windows') return WIN.map(w => ({id:w.id,name:w.n,desc:w.id.includes('.')?w.id:'ação do instalador',def:w.d,cat:w.c}));
+  const k = OS[os].k;
+  return UNIX.filter(u => u[4].includes(k)).map(u => ({id:u[0],name:u[1],desc:u[2],def:!!u[3]}));
+}
+function chosen(){ return items().filter(i => sel[os].has(i.id)).map(i => i.id); }
+function reset(mode){
+  const its = items();
+  sel[os] = new Set(its.filter(i => mode === 'all' || (mode === 'def' && i.def)).map(i => i.id));
+}
+function renderTabs(){
+  $('tabs').innerHTML = Object.entries(OS).map(([k,v]) =>
+    `<button type="button" role="tab" id="t-${k}" aria-selected="${k===os}" data-os="${k}">${esc(v.label)}</button>`).join('');
+}
+function renderList(){
+  const its = items();
+  let last = '';
+  $('list').innerHTML = its.map(i => {
+    const head = i.cat && i.cat !== last ? `<div class="cat">${esc(i.cat)}</div>` : '';
+    last = i.cat || last;
+    return head + `<label class="item"><input type="checkbox" data-id="${esc(i.id)}" ${sel[os].has(i.id)?'checked':''}><span class="box"></span>
+      <span><b>${esc(i.name)}${os==='windows'?'':`<span class="tag">${esc(i.id)}</span>`}</b><small>${esc(i.desc)}</small></span></label>`;
+  }).join('');
+  $('hint').textContent = os === 'windows'
+    ? 'Programas pelo winget. Os marcados são os mesmos do menu do instalador.'
+    : 'Os marcados são o padrão do menu do install.sh.';
+}
+function lines(){
+  const c = chosen(), all = items();
+  if (os === 'windows') {
+    const out = [['# baixa o instalador', `irm ${RAW}/windows/instalar.ps1 -OutFile $env:TEMP\\instalar.ps1`]];
+    if (!c.length) return [['# nada marcado','']];
+    const isDef = c.length === all.filter(i => i.def).length && all.filter(i => i.def).every(i => c.includes(i.id));
+    out.push(isDef
+      ? ['# abre o menu (já com esses marcados)', `powershell -ExecutionPolicy Bypass -File $env:TEMP\\instalar.ps1`]
+      : ['# instala só o que está marcado', `powershell -ExecutionPolicy Bypass -File $env:TEMP\\instalar.ps1 -Somente "${c.join(',')}"`]);
+    return out;
+  }
+  const out = OS[os].pre.map(p => ['# precisa do curl', p]);
+  if (!c.length) return [['# nada marcado','']];
+  const isDef = c.length === all.filter(i => i.def).length && all.filter(i => i.def).every(i => c.includes(i.id));
+  out.push(isDef
+    ? ['# clona em ~/configfiles e abre o menu (já com esses marcados)', `bash -c "$(curl -fsSL ${RAW}/bootstrap.sh)"`]
+    : ['# clona em ~/configfiles e instala só o que está marcado', `bash -c "$(curl -fsSL ${RAW}/bootstrap.sh)" _ --only ${c.join(',')}`]);
+  return out;
+}
+function renderTerm(){
+  const L = lines(), c = chosen();
+  const user = 'ana', dir = '~';
+  $('shell').textContent = OS[os].shell;
+  $('screen').innerHTML = L.map(([cm, cmd]) =>
+    `<div class="prompt"><span class="star">★</span><span class="u">☣${user}</span><span class="d">${dir}</span><span class="star">⋆✮</span></div>` +
+    `<div class="cmt">${esc(cm)}</div>` + (cmd ? `<div class="cmd">${esc(cmd)}</div>` : '')).join('') +
+    `<p class="sum">${c.length} ${c.length===1?'item marcado':'itens marcados'}${c.length && c.length <= 10 ? `: <b>${esc(c.join(' · '))}</b>` : ''}</p>`;
+}
+function renderSteps(){
+  $('steps').innerHTML = OS[os].steps.map(([t,d]) => `<li><b>${esc(t)}</b>${esc(d)}</li>`).join('');
+  $('after').innerHTML = (os === 'windows' ? AFTER.windows : AFTER.unix).map(a => `<li>${a}</li>`).join('');
+}
+function render(){ renderTabs(); renderList(); renderTerm(); renderSteps(); }
+function go(k){
+  if (!OS[k]) return;
+  os = k;
+  if (!sel[os]) reset('def');
+  render();
+}
+
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-os]'); if (b) location.hash = b.dataset.os; });
+$('list').addEventListener('change', e => {
+  const id = e.target.dataset.id; if (!id) return;
+  e.target.checked ? sel[os].add(id) : sel[os].delete(id);
+  renderTerm();
+});
+document.querySelector('.mini').addEventListener('click', e => {
+  const b = e.target.closest('button[data-set]'); if (!b) return;
+  reset(b.dataset.set); renderList(); renderTerm();
+});
+$('copy').addEventListener('click', async () => {
+  const text = lines().map(l => l[1]).filter(Boolean).join('\n');
+  try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copiado!'; }
+  catch { $('copy').textContent = 'Selecione e copie'; }
+  setTimeout(() => { $('copy').textContent = 'Copiar'; }, 1800);
+});
+window.addEventListener('hashchange', () => go(location.hash.slice(1)));
+
+const guess = (() => { const u = navigator.userAgent; return /Mac/.test(u) ? 'macos' : /Windows/.test(u) ? 'windows' : 'ubuntu'; })();
+go(OS[location.hash.slice(1)] ? location.hash.slice(1) : guess);
+}
+</script>
+</body>
+</html>
