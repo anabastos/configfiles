@@ -54,7 +54,7 @@ jobs:
           TERM: xterm-256color
         run: |
           ./install.sh -y --only dotfiles
-          err="$(bash -lic 'exit' 2>&1 >/dev/null | grep -v -e 'controle de trabalho' -e 'job control' -e 'process group' -e 'inappropriate ioctl' -e 'ioctl inapropriado' || true)"
+          err="$(bash -lic ':' 2>&1 >/dev/null | grep -v -e 'controle de trabalho' -e 'job control' -e 'process group' -e 'inappropriate ioctl' -e 'ioctl inapropriado' || true)"
           if [ -n "$err" ]; then echo "$err"; exit 1; fi
 
   dry-run-macos:
