@@ -332,6 +332,23 @@ do_emacs() {
 		dnf) pkg_install emacs ;;
 		pacman) pkg_install emacs ;;
 	esac
+	# Servidores de linguagem e ferramentas que o .spacemacs usa
+	[ "$DRY" = 1 ] || load_nvm || true
+	if [ "$DRY" = 1 ] || has npm; then
+		run npm install -g typescript typescript-language-server pyright yaml-language-server \
+			dockerfile-language-server-nodejs prettier import-js @agentclientprotocol/claude-agent-acp \
+			|| falhou "servidores de linguagem (npm)"
+	else
+		warn "sem Node: marque o item node pra instalar os servidores de linguagem do Spacemacs"
+	fi
+	if has rustup; then run rustup component add rust-analyzer; fi
+	if ! has clj-kondo; then
+		case "$PM" in
+			brew) pkg_install borkdude/brew/clj-kondo ;;
+			*) run_sh 'curl -fsSL https://raw.githubusercontent.com/clj-kondo/clj-kondo/master/script/install-clj-kondo -o /tmp/install-clj-kondo && sudo bash /tmp/install-clj-kondo && rm /tmp/install-clj-kondo' || falhou "clj-kondo" ;;
+		esac
+	fi
+
 	if [ -d "$HOME/.emacs.d/.git" ]; then
 		run git -C "$HOME/.emacs.d" pull --ff-only && ok "Spacemacs atualizado"
 	elif [ -e "$HOME/.emacs.d" ]; then
