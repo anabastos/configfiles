@@ -13,6 +13,7 @@ set -uo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DRY=0
+USER="${USER:-$(id -un)}"
 YES=0
 
 # Versões fixadas (atualize aqui)
@@ -574,8 +575,21 @@ do_nas() {
 	echo "  Endereço do NAS: IP da rede (ex: 192.168.x.x), nome na rede ou nome no Tailscale."
 	read -r -p "  Endereço [${NAS_HOST}]: " a; NAS_HOST="${a:-$NAS_HOST}"
 	read -r -p "  Usuário do NAS [${NAS_USER:-$USER}]: " a; NAS_USER="${a:-${NAS_USER:-$USER}}"
-	read -r -p "  Pastas compartilhadas [${NAS_SHARES}]: " a; NAS_SHARES="${a:-$NAS_SHARES}"
-	read -r -p "  Onde montar [${NAS_MOUNT}]: " a; NAS_MOUNT="${a:-$NAS_MOUNT}"
+	# Nomes das pastas LÁ NO NAS (não é caminho); um valor salvo errado volta pro padrão
+	[[ $NAS_SHARES =~ ^[A-Za-z0-9._\ -]+$ ]] || NAS_SHARES="sharedmusic projects backup"
+	echo "  Nomes das pastas compartilhadas no NAS, separados por espaço (só os nomes, não é caminho)."
+	while true; do
+		read -r -p "  Pastas do NAS [${NAS_SHARES}]: " a; a="${a:-$NAS_SHARES}"
+		if [[ $a =~ ^[A-Za-z0-9._\ -]+$ ]]; then NAS_SHARES="$a"; break; fi
+		warn "use só os nomes das pastas do NAS, sem / ou \\ (ex.: sharedmusic projects backup)"
+	done
+	echo "  Pasta DESTE computador onde o conteúdo do NAS vai aparecer."
+	while true; do
+		read -r -p "  Montar em [${NAS_MOUNT}]: " a; a="${a:-$NAS_MOUNT}"
+		a="${a/#\~/$HOME}"
+		if [[ $a == /* && $a != *\\* ]]; then NAS_MOUNT="$a"; break; fi
+		warn "use um caminho do Linux/Mac começando com / ou ~ (ex.: ~/nas)"
+	done
 	[ -z "$NAS_HOST" ] && { falhou "NAS: sem endereço"; return; }
 
 	mkdir -p "$conf_dir" "$NAS_MOUNT"
@@ -600,7 +614,8 @@ EOF
 			unset pw
 			ok "senha salva em $cred"
 		fi
-		if ask_yn "Montar as pastas automaticamente ao ligar (adiciona no /etc/fstab)?" n; then
+		local def_fstab=n
+		if ask_yn "Montar as pastas automaticamente ao ligar (adiciona no /etc/fstab)?$([ "$OS" = wsl ] && echo ' No WSL o recomendado é não')" "$def_fstab"; then
 			local s line
 			for s in $NAS_SHARES; do
 				mkdir -p "$NAS_MOUNT/$s"
@@ -611,6 +626,7 @@ EOF
 					echo "$line" | sudo tee -a /etc/fstab >/dev/null && ok "$s adicionado ao fstab"
 				fi
 			done
+			has systemctl && sudo systemctl daemon-reload 2>/dev/null || true
 		fi
 	fi
 
