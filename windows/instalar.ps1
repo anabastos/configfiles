@@ -204,6 +204,17 @@ if ($apps.Count) {
       # -1978335189 = ja instalado; -1978335135 = ja instalado (versao mais nova)
       if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne -1978335189 -and $LASTEXITCODE -ne -1978335135) { $falhas += $a.Nome; continue }
     }
+    if ($a.Id -eq 'Git.Git') {
+      # Mesmo nome/e-mail do gitconfig do repositorio; CRLF no Windows, LF no repositorio
+      Update-Path
+      if (Get-Command git -ErrorAction SilentlyContinue) {
+        if (-not (git config --global user.name))  { git config --global user.name 'Ana Luiza' }
+        if (-not (git config --global user.email)) { git config --global user.email 'hello@anabastos.me' }
+        if (-not (git config --global core.autocrlf)) { git config --global core.autocrlf true }
+        if (-not (git config --global init.defaultBranch)) { git config --global init.defaultBranch main }
+        Write-Host ("    git: {0} <{1}>" -f (git config --global user.name), (git config --global user.email)) -ForegroundColor Green
+      }
+    }
     if ($a.Depois -eq 'nvm') {
       # nvm-windows: instala o Node LTS e deixa ele ativo
       Update-Path

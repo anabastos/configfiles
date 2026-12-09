@@ -42,7 +42,11 @@ Plug 'machakann/vim-highlightedyank'
 Plug 'mhinz/vim-startify'
 Plug 'junegunn/goyo.vim'
 Plug 'vimwiki/vimwiki'
-Plug 'wakatime/vim-wakatime'
+" WakaTime só carrega se a chave existir (senão ele pede a API key toda vez que abre)
+let s:waka = expand('~/.wakatime.cfg')
+if !empty($WAKATIME_API_KEY) || (filereadable(s:waka) && !empty(filter(readfile(s:waka), 'v:val =~# "^api_key\\s*=\\s*\\S"')))
+  Plug 'wakatime/vim-wakatime'
+endif
 Plug 'editorconfig/editorconfig-vim'
 Plug 'Raimondi/delimitMate'
 Plug 'tomtom/tcomment_vim'
@@ -175,7 +179,8 @@ set shiftwidth=4
 set tabstop=4
 
 " Sets the colorscheme for terminal sessions too.
-colorscheme dracula
+" (silent!: na primeira vez que o vim abre os plugins ainda nao foram baixados)
+silent! colorscheme dracula
 
 " Leader = ,
 let mapleader = ","

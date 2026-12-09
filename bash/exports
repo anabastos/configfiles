@@ -101,8 +101,8 @@ fi
 # Clojure / Leiningen
 export LEIN_USE_BOOTCLASSPATH=no
 
-# Google Cloud SDK (brew, instalação manual em ~/google-cloud-sdk ou apt)
-for _d in "$HOMEBREW_PREFIX/share/google-cloud-sdk" "$HOME/google-cloud-sdk"; do
+# Google Cloud SDK (brew, instalação manual em ~/google-cloud-sdk, ou pacote apt/dnf em /usr)
+for _d in "${HOMEBREW_PREFIX:-/nonexistent}/share/google-cloud-sdk" "$HOME/google-cloud-sdk" /usr/lib/google-cloud-sdk /usr/share/google-cloud-sdk; do
 	if [ -f "$_d/path.bash.inc" ]; then
 		source "$_d/path.bash.inc"
 		[ -f "$_d/completion.bash.inc" ] && source "$_d/completion.bash.inc"
