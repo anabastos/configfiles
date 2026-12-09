@@ -39,7 +39,7 @@ run() {
 # run_sh 'pipeline | com | pipes'
 run_sh() {
 	if [ "$DRY" = 1 ]; then printf '%s  $ %s%s\n' "$DIM" "$1" "$R"; return 0; fi
-	bash -c "$1"
+	bash -c "set -o pipefail; $1"
 }
 has() { command -v "$1" >/dev/null 2>&1; }
 
@@ -80,11 +80,29 @@ ensure_brew() {
 	}
 }
 
-APT_UPDATED=0
-pkg_install() { # instala pacotes; os que não existirem na distro só geram aviso
-	[ $# -eq 0 ] && return 0
+pkg_installed() { # o pacote já está instalado?
 	case "$PM" in
-		brew) ensure_brew; run brew install "$@" || falhou "brew: $*" ;;
+		brew) brew list --versions "${1##*/}" >/dev/null 2>&1 || brew list --cask --versions "${1##*/}" >/dev/null 2>&1 ;;
+		apt) dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q "install ok installed" ;;
+		dnf) rpm -q "$1" >/dev/null 2>&1 ;;
+		pacman) pacman -Qi "$1" >/dev/null 2>&1 ;;
+		*) return 1 ;;
+	esac
+}
+
+APT_UPDATED=0
+pkg_install() { # instala só o que falta; os que não existirem na distro só geram aviso
+	[ $# -eq 0 ] && return 0
+	[ "$PM" = brew ] && ensure_brew
+	local falta=() ja=() p
+	for p in "$@"; do
+		if pkg_installed "$p"; then ja+=("${p##*/}"); else falta+=("$p"); fi
+	done
+	[ ${#ja[@]} -gt 0 ] && ok "já instalados: ${ja[*]}"
+	[ ${#falta[@]} -eq 0 ] && return 0
+	set -- "${falta[@]}"
+	case "$PM" in
+		brew) run brew install "$@" || falhou "brew: $*" ;;
 		apt)
 			if [ "$APT_UPDATED" = 0 ]; then run sudo apt-get update -qq; APT_UPDATED=1; fi
 			if ! run sudo apt-get install -y -qq "$@" 2>/dev/null; then
@@ -96,6 +114,15 @@ pkg_install() { # instala pacotes; os que não existirem na distro só geram avi
 		pacman) run sudo pacman -S --needed --noconfirm "$@" || falhou "pacman: $*" ;;
 		*) falhou "Não achei gerenciador de pacotes (brew/apt/dnf/pacman)" ;;
 	esac
+}
+
+npm_install() { # npm install -g só dos pacotes que faltam
+	local falta=() p
+	for p in "$@"; do
+		if [ "$DRY" = 0 ] && npm ls -g --depth=0 "$p" >/dev/null 2>&1; then ok "já instalado: $p"; else falta+=("$p"); fi
+	done
+	[ ${#falta[@]} -eq 0 ] && return 0
+	run npm install -g "${falta[@]}"
 }
 
 load_nvm() {
@@ -113,10 +140,10 @@ ITENS=(
 	"prompt|Prompt Starship + fonte JetBrainsMono Nerd Font (ícones do tema)|macos linux wsl|1"
 	"node|Node.js LTS via nvm ${NVM_VERSION} + pnpm + bun|macos linux wsl|1"
 	"ai|Claude Code (instalador oficial) + Codex e Copilot (precisam do Node)|macos linux wsl|1"
-	"python|Python 3 + pipx + uv|macos linux wsl|0"
+	"python|Python 3 + pipx + uv|macos linux wsl|1"
 	"go|Go (última versão oficial)|macos linux wsl|0"
-	"rust|Rust via rustup|macos linux wsl|0"
-	"clojure|Java (Temurin/OpenJDK) + Clojure CLI + Leiningen|macos linux wsl|0"
+	"rust|Rust via rustup|macos linux wsl|1"
+	"clojure|Java (Temurin/OpenJDK) + Clojure CLI + Leiningen|macos linux wsl|1"
 	"emacs|Emacs + Spacemacs|macos linux wsl|0"
 	"macapps|Apps do Mac pelo Brewfile (Chrome, VS Code, Docker, Spotify…)|macos|0"
 	"nas|NAS de casa (Portello Labs): monta as pastas compartilhadas + comando \`nas\`|macos linux wsl|0"
@@ -188,7 +215,12 @@ do_base() {
 		apt)
 			pkg_install git git-lfs curl wget ca-certificates gnupg unzip zip build-essential \
 				vim neovim tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy gh dnsutils
-			[ "$OS" = wsl ] && pkg_install wslu ;;
+			[ "$OS" = wsl ] && pkg_install wslu
+			# diff-so-fancy não está no apt do Ubuntu 24.04: vai pelo npm se tiver Node
+			if ! has diff-so-fancy; then
+				load_nvm 2>/dev/null || true
+				if has npm; then npm_install diff-so-fancy; else warn "diff-so-fancy fica pra depois (precisa do Node; rode de novo com o item node)"; fi
+			fi ;;
 		dnf)
 			pkg_install git git-lfs curl wget gnupg2 unzip zip gcc make \
 				vim-enhanced neovim tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch gh bind-utils ;;
@@ -233,12 +265,18 @@ do_node() {
 		ok "nvm já instalado"
 	fi
 	if [ "$DRY" = 1 ]; then
-		run nvm install --lts; run nvm alias default 'lts/*'; run npm install -g pnpm bun
+		run nvm install --lts; run nvm alias default 'lts/*'; npm_install pnpm bun
 		return
 	fi
-	nvm install --lts --latest-npm && nvm alias default 'lts/*' >/dev/null || falhou "Node LTS"
+	if [ "$(nvm version 'lts/*' 2>/dev/null)" != "N/A" ] && [ -n "$(nvm version 'lts/*' 2>/dev/null)" ]; then
+		ok "Node LTS já instalado ($(nvm version 'lts/*'))"
+	else
+		nvm install --lts --latest-npm || falhou "Node LTS"
+	fi
+	nvm alias default 'lts/*' >/dev/null
+
 	# corepack não vem mais com o Node 25+, então pnpm e bun vão pelo npm
-	npm install -g pnpm bun || falhou "pnpm/bun"
+	npm_install pnpm bun || falhou "pnpm/bun"
 	ok "node $(node -v 2>/dev/null)"
 }
 
@@ -256,7 +294,7 @@ do_ai() {
 	if [ "$DRY" = 0 ] && ! has npm; then
 		falhou "Codex/Copilot: precisa do Node (marque o item node)"; return
 	fi
-	run npm install -g @openai/codex @github/copilot || falhou "Codex/Copilot"
+	npm_install @openai/codex @github/copilot || falhou "Codex/Copilot"
 }
 
 do_python() {
@@ -267,7 +305,9 @@ do_python() {
 		dnf) pkg_install python3 python3-pip pipx ;;
 		pacman) pkg_install python python-pip python-pipx ;;
 	esac
-	if [ "$PM" != brew ] && ! has uv; then
+	if has uv; then
+		ok "uv já instalado ($(uv --version 2>/dev/null))"
+	elif [ "$PM" != brew ]; then
 		# UV_NO_MODIFY_PATH: o ~/.local/bin já está no PATH pelo nosso exports
 		run_sh 'curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh' || falhou "uv"
 	fi
@@ -296,9 +336,10 @@ do_go() {
 
 do_rust() {
 	step "Rust"
-	if has rustup; then run rustup update; return; fi
+	if has rustup || [ -x "$HOME/.cargo/bin/rustup" ]; then ok "rustup já instalado; atualizando"; run "${HOME}/.cargo/bin/rustup" update || falhou "rustup update"; return; fi
 	# --no-modify-path: o ~/.cargo/bin já está no PATH pelo nosso exports
-	run_sh "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path" || falhou "Rust"
+	run_sh "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path" || { falhou "Rust"; return; }
+	[ "$DRY" = 1 ] || [ -x "$HOME/.cargo/bin/rustup" ] || falhou "Rust (rustup não ficou em ~/.cargo/bin)"
 }
 
 do_clojure() {
@@ -306,7 +347,7 @@ do_clojure() {
 	case "$PM" in
 		brew)
 			ensure_brew
-			run brew install --cask temurin || falhou "Temurin"
+			if pkg_installed temurin || has java; then ok "Java já instalado"; else run brew install --cask temurin || falhou "Temurin"; fi
 			pkg_install clojure/tools/clojure leiningen rlwrap ;;
 		*)
 			case "$PM" in
@@ -335,7 +376,7 @@ do_emacs() {
 	# Servidores de linguagem e ferramentas que o .spacemacs usa
 	[ "$DRY" = 1 ] || load_nvm || true
 	if [ "$DRY" = 1 ] || has npm; then
-		run npm install -g typescript typescript-language-server pyright yaml-language-server \
+		npm_install typescript typescript-language-server pyright yaml-language-server \
 			dockerfile-language-server-nodejs prettier import-js @agentclientprotocol/claude-agent-acp \
 			|| falhou "servidores de linguagem (npm)"
 	else
@@ -361,6 +402,7 @@ do_emacs() {
 do_macapps() {
 	step "Apps do Mac (setup/Brewfile)"
 	ensure_brew
+	# brew bundle já pula o que estiver instalado
 	run brew bundle --file "$DOTFILES/setup/Brewfile" || falhou "brew bundle (veja quais falharam acima)"
 }
 

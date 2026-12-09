@@ -19,9 +19,11 @@ $itens = @(
   @{ Cat='Dev';       Nome='VS Code';                    Id='Microsoft.VisualStudioCode';             Padrao=$true }
   @{ Cat='Dev';       Nome='Visual Studio 2026 Community'; Id='Microsoft.VisualStudio.Community';     Padrao=$true }
   @{ Cat='Dev';       Nome='.NET 10 SDK';                Id='Microsoft.DotNet.SDK.10';                Padrao=$true }
-  @{ Cat='Dev';       Nome='Node.js LTS';                Id='OpenJS.NodeJS.LTS';                      Padrao=$true }
+  @{ Cat='Dev';       Nome='nvm-windows + Node.js LTS';  Id='CoreyButler.NVMforWindows'; Depois='nvm'; Padrao=$true }
+  @{ Cat='Dev';       Nome='Node.js LTS avulso (so se NAO usar o nvm)'; Id='OpenJS.NodeJS.LTS';       Padrao=$false }
   @{ Cat='Dev';       Nome='Bun';                        Id='Oven-sh.Bun';                            Padrao=$true }
   @{ Cat='Dev';       Nome='Python 3.14';                Id='Python.Python.3.14';                     Padrao=$true }
+  @{ Cat='Dev';       Nome='uv (gerenciador de Python)'; Id='astral-sh.uv';                           Padrao=$true }
   @{ Cat='Dev';       Nome='Rust (rustup)';              Id='Rustlang.Rustup';                        Padrao=$true }
   @{ Cat='Dev';       Nome='Java (Oracle JRE)';          Id='Oracle.JavaRuntimeEnvironment';          Padrao=$true }
   @{ Cat='Dev';       Nome='Docker Desktop';             Id='Docker.DockerDesktop';                   Padrao=$true }
@@ -130,9 +132,29 @@ if ($apps.Count) {
   }
   foreach ($a in $apps) {
     Write-Host "`n==> $($a.Nome)" -ForegroundColor Cyan
-    winget install --id $a.Id -e --silent --accept-package-agreements --accept-source-agreements
-    # -1978335189 = ja instalado; -1978335135 = ja instalado (versao mais nova)
-    if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne -1978335189 -and $LASTEXITCODE -ne -1978335135) { $falhas += $a.Nome }
+    # Ja instalado? Pula.
+    winget list --id $a.Id -e --accept-source-agreements *> $null
+    if ($LASTEXITCODE -eq 0) {
+      Write-Host "  ja instalado, pulando" -ForegroundColor Green
+    } else {
+      winget install --id $a.Id -e --silent --accept-package-agreements --accept-source-agreements
+      # -1978335189 = ja instalado; -1978335135 = ja instalado (versao mais nova)
+      if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne -1978335189 -and $LASTEXITCODE -ne -1978335135) { $falhas += $a.Nome; continue }
+    }
+    if ($a.Depois -eq 'nvm') {
+      # nvm-windows: instala o Node LTS e deixa ele ativo
+      Update-Path
+      $env:NVM_HOME = [Environment]::GetEnvironmentVariable('NVM_HOME', 'User')
+      if (-not $env:NVM_HOME) { $env:NVM_HOME = [Environment]::GetEnvironmentVariable('NVM_HOME', 'Machine') }
+      if (Get-Command nvm -ErrorAction SilentlyContinue) {
+        $temLts = (nvm list) -match '\d+\.\d+\.\d+'
+        if (-not $temLts) { nvm install lts } else { Write-Host "  Node ja instalado pelo nvm" -ForegroundColor Green }
+        nvm use lts   # o Windows pode pedir permissao de administrador aqui
+        Update-Path
+      } else {
+        $falhas += 'Node LTS (feche e abra o instalador de novo pro nvm aparecer)'
+      }
+    }
   }
 }
 
@@ -143,9 +165,12 @@ foreach ($e in ($escolhidos | Where-Object { $_.Acao })) {
       Write-Host "`n==> CLIs de IA (npm)" -ForegroundColor Cyan
       Update-Path
       if (Get-Command npm -ErrorAction SilentlyContinue) {
-        npm install -g @openai/codex @github/copilot
-        if ($LASTEXITCODE -ne 0) { $falhas += 'CLIs de IA' }
-      } else { $falhas += 'CLIs de IA (marque o Node.js e rode de novo)' }
+        $faltam = @('@openai/codex', '@github/copilot') | Where-Object { -not (npm ls -g --depth=0 $_ 2>$null | Select-String ([regex]::Escape($_))) }
+        if ($faltam) {
+          npm install -g @faltam
+          if ($LASTEXITCODE -ne 0) { $falhas += 'CLIs de IA' }
+        } else { Write-Host "  ja instalados" -ForegroundColor Green }
+      } else { $falhas += 'CLIs de IA (marque o nvm/Node.js e rode de novo)' }
     }
 
     'dia' {
@@ -205,8 +230,11 @@ foreach ($e in ($escolhidos | Where-Object { $_.Acao })) {
       foreach ($k in $mapa.Keys) {
         $letra = $mapa[$k]
         if (-not $letra) { continue }
-        if (Get-PSDrive -Name $letra -ErrorAction SilentlyContinue) {
-          Write-Host "  ${letra}: ja esta em uso, pulando $k" -ForegroundColor Yellow; continue
+        $atual = Get-PSDrive -Name $letra -ErrorAction SilentlyContinue
+        if ($atual) {
+          if ($atual.DisplayRoot -eq "\\$nasHost\$k") { Write-Host "  $k ja esta em ${letra}:" -ForegroundColor Green }
+          else { Write-Host "  ${letra}: ja esta em uso, pulando $k" -ForegroundColor Yellow }
+          continue
         }
         net use "${letra}:" "\\$nasHost\$k" /persistent:yes
         if ($LASTEXITCODE -eq 0) { Write-Host "  $k -> ${letra}:" -ForegroundColor Green } else { $falhas += "NAS: $k" }
