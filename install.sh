@@ -112,7 +112,7 @@ ITENS=(
 	"base|Ferramentas de terminal: git, curl, vim, neovim, ripgrep, fzf, jq, tree, htop…|macos linux wsl|1"
 	"prompt|Prompt Starship + fonte JetBrainsMono Nerd Font (ícones do tema)|macos linux wsl|1"
 	"node|Node.js LTS via nvm ${NVM_VERSION} + pnpm + bun|macos linux wsl|1"
-	"ai|CLIs de IA: Claude Code, Codex e Copilot (precisa do Node)|macos linux wsl|1"
+	"ai|Claude Code (instalador oficial) + Codex e Copilot (precisam do Node)|macos linux wsl|1"
 	"python|Python 3 + pipx + uv|macos linux wsl|0"
 	"go|Go (última versão oficial)|macos linux wsl|0"
 	"rust|Rust via rustup|macos linux wsl|0"
@@ -243,12 +243,20 @@ do_node() {
 }
 
 do_ai() {
-	step "CLIs de IA"
+	step "Claude Code"
+	if has claude; then
+		ok "já instalado (ele se atualiza sozinho)"
+	else
+		# Instalador oficial: não precisa de Node e se atualiza sozinho; vai pra ~/.local/bin
+		run_sh 'curl -fsSL https://claude.ai/install.sh | bash' || falhou "Claude Code"
+	fi
+
+	step "Codex e Copilot CLI"
 	[ "$DRY" = 1 ] || load_nvm || true
 	if [ "$DRY" = 0 ] && ! has npm; then
-		falhou "CLIs de IA: precisa do Node (marque o item node)"; return
+		falhou "Codex/Copilot: precisa do Node (marque o item node)"; return
 	fi
-	run npm install -g @anthropic-ai/claude-code @openai/codex @github/copilot || falhou "CLIs de IA"
+	run npm install -g @openai/codex @github/copilot || falhou "Codex/Copilot"
 }
 
 do_python() {

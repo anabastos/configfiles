@@ -28,8 +28,11 @@ $itens = @(
   @{ Cat='Dev';       Nome='Postman';                    Id='Postman.Postman';                        Padrao=$true }
   @{ Cat='Dev';       Nome='Beekeeper Studio';           Id='beekeeper-studio.beekeeper-studio';      Padrao=$true }
   @{ Cat='Dev';       Nome='Fonte JetBrainsMono Nerd Font (icones do prompt)'; Id='DEVCOM.JetBrainsMonoNerdFont'; Padrao=$true }
-  @{ Cat='Dev';       Nome='CLIs de IA: Claude Code, Codex, Copilot (npm)'; Acao='ai';                  Padrao=$true }
+  @{ Cat='Dev';       Nome='Claude Code';                Id='Anthropic.ClaudeCode';                   Padrao=$true }
+  @{ Cat='Dev';       Nome='CLIs de IA: Codex e Copilot (npm)'; Acao='ai';                            Padrao=$true }
   # Internet e comunicacao
+  @{ Cat='Internet';  Nome='Claude (app)';               Id='Anthropic.Claude';                       Padrao=$true }
+  @{ Cat='Internet';  Nome='Dia (navegador; abre a pagina de download)'; Acao='dia';                  Padrao=$true }
   @{ Cat='Internet';  Nome='Google Chrome';              Id='Google.Chrome';                          Padrao=$true }
   @{ Cat='Internet';  Nome='Discord';                    Id='Discord.Discord';                        Padrao=$true }
   @{ Cat='Internet';  Nome='Telegram';                   Id='Telegram.TelegramDesktop';               Padrao=$true }
@@ -41,6 +44,7 @@ $itens = @(
   @{ Cat='Trabalho';  Nome='Notion Calendar';            Id='Notion.NotionCalendar';                  Padrao=$true }
   @{ Cat='Trabalho';  Nome='Microsoft 365 / Office';     Id='Microsoft.Office';                       Padrao=$true }
   # Musica e midia
+  @{ Cat='Midia';     Nome='TIDAL';                      Id='TIDALMusicAS.TIDAL';                     Padrao=$true }
   @{ Cat='Midia';     Nome='Spotify';                    Id='Spotify.Spotify';                        Padrao=$true }
   @{ Cat='Midia';     Nome='VLC';                        Id='VideoLAN.VLC';                           Padrao=$true }
   @{ Cat='Midia';     Nome='OBS Studio';                 Id='OBSProject.OBSStudio';                   Padrao=$true }
@@ -139,9 +143,15 @@ foreach ($e in ($escolhidos | Where-Object { $_.Acao })) {
       Write-Host "`n==> CLIs de IA (npm)" -ForegroundColor Cyan
       Update-Path
       if (Get-Command npm -ErrorAction SilentlyContinue) {
-        npm install -g @anthropic-ai/claude-code @openai/codex @github/copilot
+        npm install -g @openai/codex @github/copilot
         if ($LASTEXITCODE -ne 0) { $falhas += 'CLIs de IA' }
       } else { $falhas += 'CLIs de IA (marque o Node.js e rode de novo)' }
+    }
+
+    'dia' {
+      Write-Host "`n==> Dia" -ForegroundColor Cyan
+      Write-Host "  O Dia ainda nao tem pacote oficial no winget; abrindo a pagina de download (precisa do Windows 11)." -ForegroundColor Yellow
+      Start-Process 'https://www.diabrowser.com/'
     }
 
     'wsl' {

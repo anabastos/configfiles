@@ -43,7 +43,7 @@ Abre um menu pra marcar o que instalar:
 | `base` | git, vim, neovim, ripgrep, fzf, jq, tree, htop, gh, diff-so-fancy… |
 | `prompt` | Starship + JetBrainsMono Nerd Font |
 | `node` | nvm + Node LTS + pnpm + bun |
-| `ai` | Claude Code, Codex e Copilot CLI |
+| `ai` | Claude Code (instalador oficial) + Codex e Copilot CLI |
 | `python` / `go` / `rust` / `clojure` | linguagens (Clojure inclui Java e Leiningen) |
 | `emacs` | Emacs + Spacemacs |
 | `macapps` | só no Mac: apps do `setup/Brewfile` |
