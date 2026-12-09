@@ -159,7 +159,7 @@ ITENS=(
 	"emacs|Emacs + Spacemacs|macos linux wsl|0|editores"
 	"macapps|Apps do Mac pelo Brewfile (Claude, Dia, Chrome, VS Code, Discord, Steam, Notion…)|macos|1|apps"
 	"apps|Apps pelo Flatpak (Chrome, VS Code, Discord, Spotify, OBS, Steam…) + Docker|linux|1|apps"
-	"musica|Música e DJ: Ableton, rekordbox e Soulseek (Mac) · Mixxx e Nicotine+ (Linux)|macos linux|1|música"
+	"musica|Música e DJ: Ableton Live Suite, rekordbox e SoulseekQt|macos|1|música"
 	"hardware|Detecta a placa de vídeo e instala/confere o driver|macos linux wsl|1|sistema"
 	"nas|NAS de casa (Portello Labs): monta as pastas compartilhadas + comando \`nas\`|macos linux wsl|0|casa"
 	"tailscale|Tailscale (acesso ao NAS fora de casa)|macos linux|0|casa"
@@ -470,11 +470,6 @@ do_musica() {
 			# o cask baixa o app; a licença do Ableton vem do login na sua conta
 			pkg_install ableton-live-suite rekordbox soulseek
 			ok "M-Track e Pioneer DDJ não precisam de driver no Mac"
-			;;
-		linux)
-			flatpak_install org.mixxx.Mixxx "Mixxx (DJ, alternativa ao rekordbox)" org.nicotine_plus.Nicotine "Nicotine+ (Soulseek)"
-			warn "Ableton e rekordbox não existem pra Linux: use o Mixxx pra DJ; pra produzir, Bitwig ou Reaper rodam nativos"
-			ok "a M-Track funciona sem driver no Linux; a Pioneer não tem driver pra Linux, mas as DDJ costumam funcionar direto no Mixxx"
 			;;
 	esac
 }

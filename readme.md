@@ -104,7 +104,7 @@ ou abra o Ubuntu e rode o comando do [Ubuntu](#ubuntu--debian).
 | `emacs` | Emacs + Spacemacs + servidores de linguagem (TypeScript, Pyright, YAML, Docker), rust-analyzer, clj-kondo, claude-agent-acp | |
 | `macapps` | só Mac: tudo do [`setup/Brewfile`](setup/Brewfile) | ✅ |
 | `apps` | só Linux: apps pelo Flatpak (Chrome, VS Code, Discord, Spotify, TIDAL Hi-Fi, OBS, Steam, osu!…) + Docker | ✅ |
-| `musica` | Mac: Ableton Live Suite, rekordbox, SoulseekQt · Linux: Mixxx e Nicotine+ | ✅ |
+| `musica` | só Mac: Ableton Live Suite, rekordbox, SoulseekQt | ✅ |
 | `hardware` | detecta a placa de vídeo e instala/confere o driver (Linux: NVIDIA, AMD, Intel; Mac: atualizações do sistema) | ✅ |
 | `nas` | monta as pastas do NAS e configura o comando `nas` | |
 | `tailscale` | Tailscale (Mac e Linux; no WSL use o do Windows) | |
@@ -138,10 +138,10 @@ O **Node LTS avulso** existe no menu, mas vem desmarcado: use ele *ou* o nvm, n�
 | Chrome, VS Code, Discord, Telegram, Zoom, Thunderbird, Spotify, OBS, VLC, Audacity, LMMS, MuseScore, Steam, osu!, Postman, Beekeeper | ✅ | ✅ | ✅ Flatpak |
 | Docker | ✅ Desktop | ✅ Desktop | ✅ Engine |
 | TIDAL | ✅ | ✅ | ⚠️ TIDAL Hi-Fi (não oficial) |
-| SoulseekQt | ✅ | ✅ | ⚠️ Nicotine+ (mesma rede) |
-| rekordbox | ✅ | ✅ | ❌ → Mixxx |
-| Ableton Live | ✅ manual (conta) | ✅ | ❌ → Bitwig ou Reaper |
-| Driver M-Track / Pioneer DDJ | ✅ manual (site) | não precisa | não precisa (Pioneer não tem driver; costuma funcionar no Mixxx) |
+| SoulseekQt | ✅ | ✅ | ❌ |
+| rekordbox | ✅ | ✅ | ❌ |
+| Ableton Live | ✅ manual (conta) | ✅ | ❌ |
+| Driver M-Track / Pioneer DDJ | ✅ manual (site) | não precisa | ❌ |
 | Claude, Dia | ✅ | ✅ | ❌ |
 | Notion, Office | ✅ | ✅ | ❌ → navegador |
 | Roblox, League of Legends | ✅ | ✅ | ❌ |
