@@ -19,12 +19,15 @@ unset _brew
 path_prepend "$HOME/.local/bin"
 path_prepend "$HOME/bin"
 
-# Idioma: en_US.UTF-8 se existir; senão C.UTF-8 (Ubuntu/WSL recém-instalado
-# não tem en_US e reclamaria com "setlocale: cannot change locale")
-if locale -a 2>/dev/null | grep -qiE '^en_US\.utf-?8$'; then
-	export LANG='en_US.UTF-8'
-else
-	export LANG='C.UTF-8'
+# Idioma: respeita o que o sistema já definiu (ex.: pt_BR.UTF-8). Sem nada,
+# en_US.UTF-8 se existir; senão C.UTF-8 (Ubuntu/WSL recém-instalado não tem
+# en_US e reclamaria com "setlocale: cannot change locale")
+if [ -z "${LANG:-}" ] || [ "$LANG" = C ] || [ "$LANG" = POSIX ]; then
+	if locale -a 2>/dev/null | grep -qiE '^en_US\.utf-?8$'; then
+		export LANG='en_US.UTF-8'
+	else
+		export LANG='C.UTF-8'
+	fi
 fi
 
 # Editor
@@ -54,14 +57,15 @@ for _d in "$HOME/Library/pnpm" "$HOME/.local/share/pnpm"; do
 done
 unset _d
 
-# Node via nvm (instalado pelo brew ou pelo script oficial)
+# Node via nvm. Aqui só entra no PATH o Node mais novo instalado, sem rodar
+# o nvm.sh (que custa centenas de ms): scripts e `ssh host comando` acham
+# node/npm/pnpm de graça. O comando `nvm` em si é carregado no bashrc, só
+# em terminal interativo.
 export NVM_DIR="$HOME/.nvm"
-if [ -s "$NVM_DIR/nvm.sh" ]; then
-	source "$NVM_DIR/nvm.sh"
-	[ -s "$NVM_DIR/bash_completion" ] && source "$NVM_DIR/bash_completion"
-elif [ -n "$HOMEBREW_PREFIX" ] && [ -s "$HOMEBREW_PREFIX/opt/nvm/nvm.sh" ]; then
-	source "$HOMEBREW_PREFIX/opt/nvm/nvm.sh"
-	[ -s "$HOMEBREW_PREFIX/opt/nvm/etc/bash_completion.d/nvm" ] && source "$HOMEBREW_PREFIX/opt/nvm/etc/bash_completion.d/nvm"
+if [ -d "$NVM_DIR/versions/node" ]; then
+	_node="$(command ls -d "$NVM_DIR"/versions/node/v* 2>/dev/null | sort -V | tail -1)"
+	[ -n "$_node" ] && path_prepend "$_node/bin"
+	unset _node
 fi
 
 # Go
@@ -74,23 +78,6 @@ path_prepend "$HOME/.cargo/bin"
 
 # Bun
 path_prepend "$HOME/.bun/bin"
-
-# Ruby (Ruby do brew no Mac, rvm em qualquer lugar)
-[ -n "$HOMEBREW_PREFIX" ] && path_prepend "$HOMEBREW_PREFIX/opt/ruby/bin"
-path_append "$HOME/.rvm/bin"
-export MOBILE_CACHE_WRITE=false
-
-# Postgres do brew
-[ -n "$HOMEBREW_PREFIX" ] && path_prepend "$HOMEBREW_PREFIX/opt/postgresql@15/bin"
-
-# Flutter
-path_append "$HOME/flutter/bin"
-
-# Android SDK (Mac: ~/Library/Android/sdk · Linux: ~/Android/Sdk)
-for _d in "$HOME/Library/Android/sdk" "$HOME/Android/Sdk"; do
-	if [ -d "$_d" ]; then export ANDROID_HOME="$_d"; path_append "$ANDROID_HOME/platform-tools"; break; fi
-done
-unset _d
 
 # Java: no Mac pergunta pro sistema qual JDK está instalado; no Linux, usa o padrão
 if [ -x /usr/libexec/java_home ] && /usr/libexec/java_home >/dev/null 2>&1; then

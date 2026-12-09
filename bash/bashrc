@@ -42,6 +42,15 @@ esac
 source "$DOTFILES_BASH/aliases"
 source "$DOTFILES_BASH/functions"
 
+# Comando `nvm` (o Node em si já está no PATH pelo exports)
+if [ -s "$NVM_DIR/nvm.sh" ]; then
+	source "$NVM_DIR/nvm.sh" --no-use
+	[ -s "$NVM_DIR/bash_completion" ] && source "$NVM_DIR/bash_completion"
+elif [ -n "${HOMEBREW_PREFIX:-}" ] && [ -s "$HOMEBREW_PREFIX/opt/nvm/nvm.sh" ]; then
+	source "$HOMEBREW_PREFIX/opt/nvm/nvm.sh" --no-use
+	[ -s "$HOMEBREW_PREFIX/opt/nvm/etc/bash_completion.d/nvm" ] && source "$HOMEBREW_PREFIX/opt/nvm/etc/bash_completion.d/nvm"
+fi
+
 # Histórico: não grava duplicados nem linhas começando com espaço, e não
 # sobrescreve o histórico quando você tem vários terminais abertos.
 HISTCONTROL=ignoreboth
@@ -59,12 +68,16 @@ if command -v starship >/dev/null 2>&1; then
 	eval "$(starship init bash)"
 fi
 
-# Boas-vindas: a arte do repositório; se não tiver, fastfetch/archey
-if [ -f "$DOTFILES/prompt/art.txt" ]; then
-	cat "$DOTFILES/prompt/art.txt"
-elif command -v fastfetch >/dev/null 2>&1; then
-	fastfetch
-elif command -v archey >/dev/null 2>&1; then
-	archey
+# Boas-vindas: a arte do repositório; se não tiver, fastfetch/archey.
+# Só no primeiro terminal: nem em cada painel do tmux nem em shell aberto
+# de dentro de outro (editor, `bash` dentro do bash).
+if [ -z "${TMUX:-}" ] && [ "${SHLVL:-1}" -le 1 ]; then
+	if [ -f "$DOTFILES/prompt/art.txt" ]; then
+		cat "$DOTFILES/prompt/art.txt"
+	elif command -v fastfetch >/dev/null 2>&1; then
+		fastfetch
+	elif command -v archey >/dev/null 2>&1; then
+		archey
+	fi
+	echo "༼ つ ◕_◕ ༽つ Bem vinda Ana Linda <3"
 fi
-echo "༼ つ ◕_◕ ༽つ Bem vinda Ana Linda <3"
