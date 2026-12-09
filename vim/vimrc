@@ -36,7 +36,6 @@ Plug 'jeffkreeftmeijer/vim-numbertoggle'
 Plug 'nathanaelkane/vim-indent-guides'
 Plug 'christoomey/vim-tmux-navigator'
 Plug 'edkolev/tmuxline.vim'
-Plug 'metakirby5/codi.vim'
 Plug 'AndrewRadev/splitjoin.vim'
 Plug 'machakann/vim-highlightedyank'
 Plug 'mhinz/vim-startify'
@@ -69,18 +68,9 @@ Plug 'tomasr/molokai'
 Plug 'pangloss/vim-javascript'
 Plug 'leafgarland/typescript-vim'
 Plug 'elixir-lang/vim-elixir'
-Plug 'vim-erlang/vim-erlang-runtime'
-Plug 'vim-erlang/vim-erlang-compiler'
-Plug 'vim-erlang/vim-erlang-omnicomplete'
-Plug 'vim-erlang/vim-erlang-tags'
 Plug 'fatih/vim-go'
 Plug 'rust-lang/rust.vim'
 Plug 'andys8/vim-elm-syntax'
-Plug 'hashivim/vim-terraform'
-Plug 'rodjek/vim-puppet'
-Plug 'PProvost/vim-ps1'
-Plug 'zainin/vim-mikrotik'
-Plug 'OmniSharp/omnisharp-vim'
 
 " * Clojure *
 Plug 'clojure-vim/clojure.vim'
@@ -148,10 +138,6 @@ set nowritebackup
 " Keep swap files in one location
 set directory=$HOME/.vim/tmp//,.
 
-" Global tab width.
-set tabstop=4
-" And again, related.
-set shiftwidth=4
 
 " Files open expanded
 set foldlevelstart=50
@@ -252,8 +238,6 @@ nnoremap <Space> za
 nnoremap zO zR
 " Close all folds
 nnoremap zC zM
-" Close current fold
-nnoremap zc zc
 " Close all folds except the current one
 nnoremap zf mzzMzvzz
 " }}}
@@ -382,7 +366,6 @@ let g:ale_fixers = {
   \ 'python': ['ruff_format'],
 \ }
 let g:ale_linters = {
-  \ 'puppet': ['puppet', 'puppetlint'],
   \ 'clojure': ['clj-kondo'],
   \ 'python': ['ruff'],
 \ }
@@ -397,9 +380,6 @@ let g:tmuxline_preset = {
     \'x'       : ['#{prefix_highlight}'],
     \'z'       : ['On: #{online_status}', '#{battery_icon} #{battery_percentage}', '%R'],
     \'options' : {'status-justify' : 'left'}}
-" }}}
-" ##### terraform {{{
-let g:terraform_fmt_on_save = 1
 " }}}
 " ##### vim-go {{{
 " Sem gopls instalado, o vim-go não reclama ao abrir arquivos .go
@@ -421,18 +401,6 @@ let g:vimwiki_ext2syntax = {'.md': 'markdown',
                           \ '.mkd': 'markdown',
                           \ '.wiki': 'media'}
 " }}}
-" ##### OmniSharp {{{
-let g:OmniSharp_selector_ui = 'fzf'
-let g:OmniSharp_server_type = 'roslyn'
-let g:OmniSharp_timeout = 10
-
-augroup omnisharp
-  autocmd!
-
-  autocmd FileType cs nnoremap <space>b :wa!<cr>:OmniSharpBuildAsync<cr><Paste>
-  autocmd CursorHold *.cs call OmniSharp#TypeLookupWithoutDocumentation()
-augroup END
-" }}}
 " }}}
 " ##### Filetype-specific  {{{
 " ##### Ruby  {{{
@@ -449,15 +417,6 @@ autocmd FileType eruby set tabstop=4
 " Remaps textobj-rubyblock's bindings to vim's defaults
 autocmd FileType ruby map aB ar
 autocmd FileType ruby map iB ir
-" }}}
-" ##### Puppet  {{{
-" Specific shiftwidth for puppet files
-autocmd BufRead,BufNewFile *.pp set filetype=puppet
-autocmd BufRead,BufNewFile Puppetfile set filetype=ruby
-
-" And custom tab sizes too
-autocmd FileType puppet set shiftwidth=2
-autocmd FileType puppet set tabstop=2
 " }}}
 " ##### Markdown  {{{
 " Sets markdown syntax for *.md files.
@@ -488,24 +447,13 @@ autocmd FileType yaml set tabstop=2
 " Sets YAML syntax for *.lookml files.
 autocmd BufRead,BufNewFile *.lookml set filetype=yaml
 " }}}
-" ##### Erlang {{{
-autocmd BufRead,BufNewFile *.erl set filetype=erlang
-autocmd FileType erlang set shiftwidth=2
-autocmd FileType erlang set tabstop=2
-" }}}
 " ##### Elixir {{{
 autocmd FileType elixir set shiftwidth=2
-autocmd FileType elixir set tabstop=2
 autocmd FileType elixir set tabstop=2
 autocmd FileType elixir set expandtab
 " }}}
 " ##### Go {{{
 autocmd FileType go set foldmethod=syntax
-" }}}
-" ##### Terraform {{{
-autocmd FileType terraform set shiftwidth=2
-autocmd FileType terraform set tabstop=2
-autocmd FileType terraform set expandtab
 " }}}
 " ##### Docker {{{
 autocmd BufRead,BufNewFile Dockerfile* set filetype=dockerfile
