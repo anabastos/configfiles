@@ -745,7 +745,7 @@ list_items() {
 SEL=()
 banner() {
 	printf '\n   %s★ ⋆✮%s %s%sconfigfiles%s %s✮⋆ ★%s\n' "$PINK" "$R" "$WHT" "$B" "$R" "$PINK" "$R"
-	printf '   %s%s ☣%s %s%s%s %s %s%s%s %s %s\n\n' "$BGNEON$BLK$B" "" "${USER:-ana} " "$R" \
+	printf '   %s%s ☣ %s %s%s%s %s %s%s%s %s %s\n\n' "$BGNEON$BLK$B" "" "${USER:-ana} " "$R" \
 		"$BGPATH$WHT" " ~/configfiles " "$R" "$BGTEAL$WHT" " $OS " "$R" "$YLW" "✮⋆$R"
 }
 menu() {
