@@ -157,7 +157,10 @@ ITENS=(
 	"rust|Rust via rustup|macos linux wsl|1|linguagens"
 	"clojure|Java (Temurin/OpenJDK) + Clojure CLI + Leiningen|macos linux wsl|1|linguagens"
 	"emacs|Emacs + Spacemacs|macos linux wsl|0|editores"
-	"macapps|Apps do Mac pelo Brewfile (Chrome, VS Code, Docker, Spotify…)|macos|0|apps"
+	"macapps|Apps do Mac pelo Brewfile (Claude, Dia, Chrome, VS Code, Discord, Steam, Notion…)|macos|1|apps"
+	"apps|Apps pelo Flatpak (Chrome, VS Code, Discord, Spotify, OBS, Steam…) + Docker|linux|1|apps"
+	"musica|Música e DJ: Ableton, rekordbox e Soulseek (Mac) · Mixxx e Nicotine+ (Linux)|macos linux|1|música"
+	"hardware|Detecta a placa de vídeo e instala/confere o driver|macos linux wsl|1|sistema"
 	"nas|NAS de casa (Portello Labs): monta as pastas compartilhadas + comando \`nas\`|macos linux wsl|0|casa"
 	"tailscale|Tailscale (acesso ao NAS fora de casa)|macos linux|0|casa"
 )
@@ -409,6 +412,134 @@ do_emacs() {
 	else
 		run git clone --depth 1 https://github.com/syl20bnr/spacemacs "$HOME/.emacs.d" || falhou "Spacemacs"
 	fi
+}
+
+# ---------- Flatpak (Linux) ----------
+FLATPAK_PRONTO=0
+flatpak_setup() {
+	[ "$FLATPAK_PRONTO" = 1 ] && return 0
+	has flatpak || pkg_install flatpak
+	run sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || { falhou "Flathub"; return 1; }
+	FLATPAK_PRONTO=1
+}
+flatpak_install() { # flatpak_install id "Nome" …
+	flatpak_setup || return
+	local falta=() nomes=() ja=()
+	while [ $# -ge 2 ]; do
+		if [ "$DRY" = 0 ] && flatpak info "$1" >/dev/null 2>&1; then ja+=("$2"); else falta+=("$1"); nomes+=("$2"); fi
+		shift 2
+	done
+	[ ${#ja[@]} -gt 0 ] && ok "já instalados: ${ja[*]}"
+	[ ${#falta[@]} -eq 0 ] && return 0
+	ok "instalando: ${nomes[*]}"
+	run sudo flatpak install -y --noninteractive flathub "${falta[@]}" || falhou "flatpak: ${nomes[*]}"
+}
+
+do_apps() {
+	step "Apps (Flatpak)"
+	flatpak_install \
+		com.google.Chrome "Chrome" com.visualstudio.code "VS Code" \
+		com.discordapp.Discord "Discord" org.telegram.desktop "Telegram" com.slack.Slack "Slack" \
+		us.zoom.Zoom "Zoom" org.mozilla.Thunderbird "Thunderbird" \
+		com.spotify.Client "Spotify" com.mastermindzh.tidal-hifi "TIDAL Hi-Fi (não oficial)" \
+		com.obsproject.Studio "OBS" org.videolan.VLC "VLC" org.audacityteam.Audacity "Audacity" \
+		io.lmms.LMMS "LMMS" org.musescore.MuseScore "MuseScore" \
+		com.valvesoftware.Steam "Steam" sh.ppy.osu "osu!lazer" com.stremio.Stremio "Stremio" \
+		com.getpostman.Postman "Postman" io.beekeeperstudio.Studio "Beekeeper Studio" rest.insomnia.Insomnia "Insomnia" \
+		org.keepassxc.KeePassXC "KeePassXC" org.gimp.GIMP "GIMP" com.transmissionbt.Transmission "Transmission"
+
+	step "Docker"
+	if has docker; then ok "já instalado"
+	else
+		case "$PM" in
+			apt) pkg_install docker.io docker-compose-v2 ;;
+			dnf) pkg_install moby-engine docker-compose ;;
+			pacman) pkg_install docker docker-compose ;;
+		esac
+		run sudo systemctl enable --now docker 2>/dev/null || true
+	fi
+	if [ "$DRY" = 0 ] && ! id -nG | grep -qw docker; then run sudo usermod -aG docker "$USER" && ok "você entrou no grupo docker (vale a partir do próximo login)"; fi
+
+	warn "sem versão pra Linux: Claude (app), Dia, Notion e Office (use no navegador), Roblox, Visual Studio, League of Legends e Muse Hub"
+}
+
+do_musica() {
+	step "Música e DJ"
+	case "$OS" in
+		macos)
+			# o cask baixa o app; a licença do Ableton vem do login na sua conta
+			pkg_install ableton-live-suite rekordbox soulseek
+			ok "M-Track e Pioneer DDJ não precisam de driver no Mac"
+			;;
+		linux)
+			flatpak_install org.mixxx.Mixxx "Mixxx (DJ, alternativa ao rekordbox)" org.nicotine_plus.Nicotine "Nicotine+ (Soulseek)"
+			warn "Ableton e rekordbox não existem pra Linux: use o Mixxx pra DJ; pra produzir, Bitwig ou Reaper rodam nativos"
+			ok "a M-Track funciona sem driver no Linux; a Pioneer não tem driver pra Linux, mas as DDJ costumam funcionar direto no Mixxx"
+			;;
+	esac
+}
+
+do_hardware() {
+	step "Hardware"
+	case "$OS" in
+		macos)
+			system_profiler SPDisplaysDataType 2>/dev/null | sed -n 's/^ *Chipset Model: /placa de vídeo: /p' | while read -r l; do ok "$l"; done
+			ok "no Mac os drivers vêm com o sistema"
+			local pend; pend="$(softwareupdate -l 2>&1 | grep -E '^\s*\* ' || true)"
+			if [ -n "$pend" ]; then warn "atualizações do macOS pendentes (inclui drivers):"; printf '      %s\n' "$pend"; warn "rode: sudo softwareupdate -ia"
+			else ok "macOS em dia"; fi
+			;;
+		wsl)
+			ok "no WSL a placa de vídeo é a do Windows: o instalador do Windows (item Hardware) confere os drivers"
+			has nvidia-smi && ok "NVIDIA visível no WSL: $(nvidia-smi --query-gpu=name,driver_version --format=csv,noheader 2>/dev/null)"
+			;;
+		linux)
+			has lspci || pkg_install pciutils
+			local gpus; gpus="$(lspci -nnk 2>/dev/null | grep -EA3 'VGA|3D controller|Display controller')"
+			if [ -z "$gpus" ] && [ "$DRY" = 0 ]; then warn "não achei placa de vídeo pelo lspci"; return; fi
+			printf '%s\n' "$gpus" | grep -E 'VGA|3D|Display' | sed 's/^[0-9a-f:.]* //' | while read -r l; do ok "placa de vídeo: $l"; done
+			printf '%s\n' "$gpus" | grep 'Kernel driver in use' | sed 's/^\s*//' | while read -r l; do ok "$l"; done
+
+			if grep -qi nvidia <<<"$gpus"; then
+				if has nvidia-smi && nvidia-smi >/dev/null 2>&1; then
+					ok "driver NVIDIA ativo: $(nvidia-smi --query-gpu=driver_version --format=csv,noheader)"
+				elif ask_yn "Placa NVIDIA sem o driver oficial. Instalar o driver recomendado?" s; then
+					case "$PM" in
+						apt)
+							pkg_install ubuntu-drivers-common
+							run sudo ubuntu-drivers install || falhou "driver NVIDIA (ubuntu-drivers)" ;;
+						dnf)
+							run_sh 'sudo dnf install -y https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm' \
+								&& pkg_install akmod-nvidia xorg-x11-drv-nvidia-cuda || falhou "driver NVIDIA (RPM Fusion)" ;;
+						pacman) pkg_install nvidia-open nvidia-utils ;;
+					esac
+					warn "reinicie o computador pro driver NVIDIA carregar"
+				fi
+			fi
+			if grep -qiE 'AMD|ATI|Radeon' <<<"$gpus"; then
+				ok "AMD usa o driver amdgpu do próprio kernel; instalando Mesa/Vulkan atualizados"
+				case "$PM" in
+					apt) pkg_install mesa-vulkan-drivers mesa-utils ;;
+					dnf) pkg_install mesa-vulkan-drivers mesa-dri-drivers ;;
+					pacman) pkg_install mesa vulkan-radeon ;;
+				esac
+			fi
+			if grep -qi 'Intel' <<<"$gpus"; then
+				ok "Intel usa o driver do próprio kernel; instalando Mesa/Vulkan atualizados"
+				case "$PM" in
+					apt) pkg_install mesa-vulkan-drivers intel-media-va-driver ;;
+					dnf) pkg_install mesa-vulkan-drivers intel-media-driver ;;
+					pacman) pkg_install mesa vulkan-intel intel-media-driver ;;
+				esac
+			fi
+			# firmware da placa-mãe, SSD etc.
+			if has fwupdmgr; then
+				run fwupdmgr refresh --force >/dev/null 2>&1 || true
+				if [ "$DRY" = 0 ] && fwupdmgr get-updates >/dev/null 2>&1; then warn "tem atualização de firmware: rode fwupdmgr update"
+				else ok "firmware em dia (fwupd)"; fi
+			fi
+			;;
+	esac
 }
 
 do_macapps() {

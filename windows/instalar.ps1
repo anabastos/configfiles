@@ -47,6 +47,12 @@ $itens = @(
   @{ Cat='Trabalho';  Nome='Notion';                     Id='Notion.Notion';                          Padrao=$true }
   @{ Cat='Trabalho';  Nome='Notion Calendar';            Id='Notion.NotionCalendar';                  Padrao=$true }
   @{ Cat='Trabalho';  Nome='Microsoft 365 / Office';     Id='Microsoft.Office';                       Padrao=$true }
+  # Musica e DJ
+  @{ Cat='Musica';    Nome='Ableton Live 12 Suite (abre sua conta Ableton pra baixar)'; Acao='ableton'; Padrao=$true }
+  @{ Cat='Musica';    Nome='rekordbox';                  Id='AlphaTheta.rekordbox';                   Padrao=$true }
+  @{ Cat='Musica';    Nome='SoulseekQt';                 Id='Soulseek.SoulseekQt';                    Padrao=$true }
+  @{ Cat='Musica';    Nome='Driver M-Audio M-Track Solo/Duo (ASIO)'; Acao='mtrack';                  Padrao=$true }
+  @{ Cat='Musica';    Nome='Driver da controladora Pioneer DDJ (ASIO)'; Acao='ddj';                  Padrao=$true }
   # Musica e midia
   @{ Cat='Midia';     Nome='TIDAL';                      Id='TIDALMusicAS.TIDAL';                     Padrao=$true }
   @{ Cat='Midia';     Nome='Spotify';                    Id='Spotify.Spotify';                        Padrao=$true }
@@ -308,6 +314,41 @@ foreach ($e in ($escolhidos | Where-Object { $_.Acao })) {
         Start-Process 'ms-settings:windowsupdate-optionalupdates'
       } else {
         Write-Host ("    " + [char]0x2605 + " nenhum dispositivo com problema de driver") -ForegroundColor Green
+      }
+    }
+
+    'ableton' {
+      $live = Get-ChildItem "$env:ProgramData\Ableton" -Filter 'Ableton Live*.exe' -Recurse -Depth 3 -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($live) {
+        Write-Host "    ja instalado: $($live.BaseName)" -ForegroundColor Green
+      } else {
+        Write-Host "    O Ableton nao tem pacote no winget. Abrindo sua conta:" -ForegroundColor Yellow
+        Write-Host "    entre, va em Licenses & Packs, escolha Live 12 Suite + Windows e clique em Download." -ForegroundColor Yellow
+        Start-Process 'https://www.ableton.com/en/account/'
+      }
+    }
+
+    'mtrack' {
+      $instalado = (Test-Path "$env:ProgramFiles\M-Audio\M-Track Solo and Duo") -or
+                   (Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'M-Track' -and $_.ConfigManagerErrorCode -eq 0 })
+      if ($instalado) {
+        Write-Host "    driver ja instalado" -ForegroundColor Green
+      } else {
+        Write-Host "    Abrindo a pagina oficial do driver (baixe e instale ANTES de ligar a M-Track no USB)." -ForegroundColor Yellow
+        Start-Process 'https://m-audio.com/support/download/drivers/m-track-solo-and-duo-windows-driver-v1.0.3'
+      }
+    }
+
+    'ddj' {
+      # Descobre o modelo pela controladora ligada no USB; sem ela, usa a DDJ-FLX6
+      $dev = Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'DDJ-?[A-Z0-9]+' } | Select-Object -First 1
+      $modelo = if ($dev -and $dev.Name -match '(DDJ-?[A-Z0-9]+)') { $Matches[1] -replace '^DDJ(?!-)', 'DDJ-' } else { 'DDJ-FLX6' }
+      if ($dev -and $dev.ConfigManagerErrorCode -eq 0) {
+        Write-Host "    $modelo conectada e com driver ok" -ForegroundColor Green
+      } else {
+        if (-not $dev) { Write-Host "    Nenhuma controladora ligada agora; usando $modelo." -ForegroundColor Gray }
+        Write-Host "    Abrindo a pagina de software da $modelo na Pioneer DJ: baixe o driver para Windows." -ForegroundColor Yellow
+        Start-Process ("https://www.pioneerdj.com/pt-br/support/software-information/archive/{0}/" -f $modelo.ToLower())
       }
     }
 

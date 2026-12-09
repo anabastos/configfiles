@@ -1,4 +1,4 @@
-# Pacotes do macOS. Instale com: brew bundle --file setup/Brewfile
+# Pacotes do macOS (os mesmos programas do instalador do Windows, quando existem pra Mac). Instale com: brew bundle --file setup/Brewfile
 # (o install.sh faz isso pela opção "Apps do Mac")
 #
 # Mudanças em relação à versão antiga:
@@ -56,6 +56,7 @@ brew "nvm"
 brew "python"
 brew "pipx"
 brew "uv"
+brew "oven-sh/bun/bun"
 brew "go"
 brew "clojure/tools/clojure"
 brew "leiningen"
@@ -73,6 +74,7 @@ brew "circleci"
 
 # Apps
 cask "temurin"
+cask "dotnet-sdk"
 cask "docker-desktop"
 cask "claude"
 cask "claude-code"
@@ -85,7 +87,20 @@ cask "telegram-desktop"
 cask "discord"
 cask "tidal"
 cask "spotify"
+cask "vlc"
+cask "obs"
+cask "streamlabs"
+cask "audacity"
+cask "lmms"
+cask "musescore"
 cask "insomnia"
+cask "postman"
+cask "beekeeper-studio"
+cask "notion"
+cask "notion-calendar"
+cask "microsoft-office"
+cask "zoom"
+cask "thunderbird"
 cask "keepassxc"
 cask "gimp"
 cask "transmission"
@@ -94,7 +109,16 @@ cask "pomello"
 cask "flux"
 cask "zoho-mail"
 cask "league-of-legends"
+cask "steam"
+cask "osu"
+cask "roblox"
+cask "robloxstudio"
 cask "tailscale"
+
+# Música e DJ (o item "musica" do install.sh também instala estes)
+cask "ableton-live-suite"
+cask "rekordbox"
+cask "soulseek"
 
 # Fontes
 cask "font-hack"

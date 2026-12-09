@@ -102,7 +102,10 @@ ou abra o Ubuntu e rode o comando do [Ubuntu](#ubuntu--debian).
 | `rust` | Rust via rustup | ✅ |
 | `clojure` | Java (Temurin no Mac, OpenJDK no Linux) + Clojure CLI + Leiningen | ✅ |
 | `emacs` | Emacs + Spacemacs + servidores de linguagem (TypeScript, Pyright, YAML, Docker), rust-analyzer, clj-kondo, claude-agent-acp | |
-| `macapps` | só Mac: tudo do [`setup/Brewfile`](setup/Brewfile) | |
+| `macapps` | só Mac: tudo do [`setup/Brewfile`](setup/Brewfile) | ✅ |
+| `apps` | só Linux: apps pelo Flatpak (Chrome, VS Code, Discord, Spotify, TIDAL Hi-Fi, OBS, Steam, osu!…) + Docker | ✅ |
+| `musica` | Mac: Ableton Live Suite, rekordbox, SoulseekQt · Linux: Mixxx e Nicotine+ | ✅ |
+| `hardware` | detecta a placa de vídeo e instala/confere o driver (Linux: NVIDIA, AMD, Intel; Mac: atualizações do sistema) | ✅ |
 | `nas` | monta as pastas do NAS e configura o comando `nas` | |
 | `tailscale` | Tailscale (Mac e Linux; no WSL use o do Windows) | |
 
@@ -113,6 +116,7 @@ ou abra o Ubuntu e rode o comando do [Ubuntu](#ubuntu--debian).
 | Dev | Git, VS Code, Visual Studio 2026 Community, .NET 10 SDK, **nvm-windows + Node LTS**, Bun, Python 3.14, **uv**, Rust (rustup), Java, Google Cloud SDK, Docker Desktop, Postman, Beekeeper Studio, JetBrainsMono Nerd Font, Claude Code, Codex + Copilot (npm) |
 | Internet | Claude, Dia, Chrome, Discord, Telegram, Zoom, Thunderbird, Tailscale |
 | Trabalho | Notion, Notion Calendar, Microsoft 365 |
+| Música | Ableton Live 12 Suite (abre a sua conta), rekordbox, SoulseekQt, driver da M-Track, driver da Pioneer DDJ |
 | Mídia | TIDAL, Spotify, VLC, OBS, Audacity, LMMS, MuseScore 4, Muse Hub |
 | Jogos | Steam, Roblox, Roblox Studio, osu!lazer, League of Legends |
 | Utilitários | 7-Zip, WizTree |
@@ -126,6 +130,23 @@ driver, abrindo o Windows Update nas atualizações opcionais.
 
 O **Dia** ainda não tem pacote no winget: o instalador abre a página oficial de download (precisa do Windows 11).
 O **Node LTS avulso** existe no menu, mas vem desmarcado: use ele *ou* o nvm, não os dois.
+
+### Qual programa existe em qual sistema
+
+| Programa | Windows | Mac | Linux |
+|---|:-:|:-:|:-:|
+| Chrome, VS Code, Discord, Telegram, Zoom, Thunderbird, Spotify, OBS, VLC, Audacity, LMMS, MuseScore, Steam, osu!, Postman, Beekeeper | ✅ | ✅ | ✅ Flatpak |
+| Docker | ✅ Desktop | ✅ Desktop | ✅ Engine |
+| TIDAL | ✅ | ✅ | ⚠️ TIDAL Hi-Fi (não oficial) |
+| SoulseekQt | ✅ | ✅ | ⚠️ Nicotine+ (mesma rede) |
+| rekordbox | ✅ | ✅ | ❌ → Mixxx |
+| Ableton Live | ✅ manual (conta) | ✅ | ❌ → Bitwig ou Reaper |
+| Driver M-Track / Pioneer DDJ | ✅ manual (site) | não precisa | não precisa (Pioneer não tem driver; costuma funcionar no Mixxx) |
+| Claude, Dia | ✅ | ✅ | ❌ |
+| Notion, Office | ✅ | ✅ | ❌ → navegador |
+| Roblox, League of Legends | ✅ | ✅ | ❌ |
+| Visual Studio, Muse Hub | ✅ | ❌ / ❌ | ❌ |
+| Driver de placa de vídeo | ✅ item Hardware | vem com o macOS | ✅ item `hardware` |
 
 ---
 
