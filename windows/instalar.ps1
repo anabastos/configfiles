@@ -26,7 +26,7 @@ $itens = @(
   @{ Cat='Dev';       Nome='Python 3.14';                Id='Python.Python.3.14';                     Padrao=$true }
   @{ Cat='Dev';       Nome='uv (gerenciador de Python)'; Id='astral-sh.uv';                           Padrao=$true }
   @{ Cat='Dev';       Nome='Rust (rustup)';              Id='Rustlang.Rustup';                        Padrao=$true }
-  @{ Cat='Dev';       Nome='Java (Oracle JRE)';          Id='Oracle.JavaRuntimeEnvironment';          Padrao=$true }
+  @{ Cat='Dev';       Nome='Java (Temurin 25 JDK)';       Id='EclipseAdoptium.Temurin.25.JDK';         Padrao=$true }
   @{ Cat='Dev';       Nome='Google Cloud SDK (gcloud)';  Id='Google.CloudSDK';                        Padrao=$true }
   @{ Cat='Dev';       Nome='Docker Desktop';             Id='Docker.DockerDesktop';                   Padrao=$true }
   @{ Cat='Dev';       Nome='Postman';                    Id='Postman.Postman';                        Padrao=$true }
@@ -59,7 +59,7 @@ $itens = @(
   @{ Cat='Midia';     Nome='OBS Studio';                 Id='OBSProject.OBSStudio';                   Padrao=$true }
   @{ Cat='Midia';     Nome='Audacity';                   Id='Audacity.Audacity';                      Padrao=$true }
   @{ Cat='Midia';     Nome='LMMS';                       Id='LMMS.LMMS';                              Padrao=$true }
-  @{ Cat='Midia';     Nome='MuseScore 4';                Id='MuseScore.MuseScore';                    Padrao=$true }
+  @{ Cat='Midia';     Nome='MuseScore 4';                Id='Musescore.Musescore';                    Padrao=$true }
   @{ Cat='Midia';     Nome='Muse Hub';                   Id='Muse.MuseHub';                           Padrao=$true }
   # Jogos
   @{ Cat='Jogos';     Nome='Steam';                      Id='Valve.Steam';                            Padrao=$true }

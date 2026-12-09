@@ -48,6 +48,8 @@ This function should only modify configuration layer settings."
      parinfer
      emoji
      themes-megapack
+     ;; Chat com LLMs (Claude etc.) via gptel: SPC $ …
+     (llm-client :variables llm-client-enable-gptel t)
 
      ;; ---- Linguagens ----
      markdown
@@ -60,15 +62,8 @@ This function should only modify configuration layer settings."
      html
      ocaml
      vimscript
-     (dart :variables
-           ;; Só aponta o SDK se o Flutter estiver instalado (antes era um caminho fixo do Mac)
-           lsp-dart-sdk-dir (let ((flutter (executable-find "flutter")))
-                              (when flutter
-                                (expand-file-name "cache/dart-sdk/"
-                                                  (file-name-directory (file-truename flutter))))))
      (javascript :variables
                  javascript-backend 'lsp
-                 javascript-import-tool 'import-js
                  javascript-fmt-tool 'prettier
                  javascript-fmt-on-save t
                  node-add-modules-path t
@@ -98,7 +93,7 @@ This function should only modify configuration layer settings."
    ;; `:location' property: '(your-package :location "~/path/to/your-package/")
    ;; Also include the dependencies as they will not be resolved automatically.
    dotspacemacs-additional-packages
-   '(;; Claude Code e Cursor dentro do Emacs (precisa de: npm i -g @agentclientprotocol/claude-agent-acp)
+   '(;; Claude Code dentro do Emacs (precisa de: npm i -g @agentclientprotocol/claude-agent-acp)
      agent-shell
      ;; Mostra no Discord o que você está editando
      elcord)
@@ -108,7 +103,7 @@ This function should only modify configuration layer settings."
 
    ;; A list of packages that will not be installed and loaded.
    dotspacemacs-excluded-packages
-   '(copilot gptel aidermacs aider ellama vterm forge)
+   '(copilot aidermacs aider ellama vterm forge)
 
    ;; Defines the behaviour of Spacemacs when installing packages.
    ;; Possible values are `used-only', `used-but-keep-unused' and `all'.
@@ -670,8 +665,14 @@ before packages are loaded."
         cider-font-lock-dynamically '(macro core function var))
   (add-hook 'cider-repl-mode-hook #'rainbow-delimiters-mode)
 
-  ;; ---- agent-shell (Claude Code / Cursor) ----
-  ;; M-x agent-shell-anthropic-start-claude-code · M-x agent-shell-cursor-start-agent
+  ;; ---- Coisas só desta máquina: ~/.spacemacs.local.el (fora do repositório) ----
+  ;; Ex.: (setq ana/elcord t) liga o Discord nesta máquina.
+  (defvar ana/elcord nil "Mostrar no Discord o que estou editando (elcord).")
+  (let ((local (expand-file-name "~/.spacemacs.local.el")))
+    (when (file-exists-p local) (load local nil t)))
+
+  ;; ---- agent-shell: Claude Code dentro do Emacs ----
+  ;; M-x agent-shell-anthropic-start-claude-code (usa o login do `claude`, sem API key)
   (with-eval-after-load 'agent-shell
     (setq agent-shell-anthropic-authentication
           (agent-shell-anthropic-make-authentication :login t)
@@ -683,8 +684,29 @@ before packages are loaded."
           elcord-quiet t
           elcord-idle-message "Fazendo outra coisa..."
           elcord-idle-timer 300))
-  (when (and (display-graphic-p) (fboundp 'elcord-mode))
+  (when (and ana/elcord (display-graphic-p) (fboundp 'elcord-mode))
     (elcord-mode 1))
+
+  ;; ---- gptel: chat com o Claude (SPC $ …) ----
+  ;; A chave vem do ambiente ou do `segredo` (segredo set ANTHROPIC_API_KEY),
+  ;; nunca deste arquivo. Sem chave, só o gptel reclama quando for usado.
+  (with-eval-after-load 'gptel
+    (setq gptel-backend
+          (gptel-make-anthropic "Claude"
+            :stream t
+            :models '(claude-sonnet-5-5 claude-opus-5-5 claude-haiku-5-5)
+            :key (lambda ()
+                   (or (getenv "ANTHROPIC_API_KEY")
+                       (let ((k (string-trim (shell-command-to-string "segredo get ANTHROPIC_API_KEY 2>/dev/null"))))
+                         (unless (string-empty-p k) k)))))
+          gptel-model 'claude-sonnet-5-5))
+
+  ;; ---- Mode-line: caminho abreviado do arquivo, não só o nome ----
+  (with-eval-after-load 'spaceline
+    (spaceline-define-segment buffer-id
+      (if (buffer-file-name)
+          (abbreviate-file-name (buffer-file-name))
+        (powerline-buffer-id))))
   )
 
 

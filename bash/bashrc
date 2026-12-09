@@ -42,6 +42,15 @@ esac
 source "$DOTFILES_BASH/aliases"
 source "$DOTFILES_BASH/functions"
 
+# Comando `nvm` (o Node em si já está no PATH pelo exports)
+if [ -s "$NVM_DIR/nvm.sh" ]; then
+	source "$NVM_DIR/nvm.sh" --no-use
+	[ -s "$NVM_DIR/bash_completion" ] && source "$NVM_DIR/bash_completion"
+elif [ -n "${HOMEBREW_PREFIX:-}" ] && [ -s "$HOMEBREW_PREFIX/opt/nvm/nvm.sh" ]; then
+	source "$HOMEBREW_PREFIX/opt/nvm/nvm.sh" --no-use
+	[ -s "$HOMEBREW_PREFIX/opt/nvm/etc/bash_completion.d/nvm" ] && source "$HOMEBREW_PREFIX/opt/nvm/etc/bash_completion.d/nvm"
+fi
+
 # Histórico: não grava duplicados nem linhas começando com espaço, e não
 # sobrescreve o histórico quando você tem vários terminais abertos.
 HISTCONTROL=ignoreboth
@@ -53,18 +62,32 @@ for file in ~/.secrets ~/.bashrc.local; do
 done
 unset file
 
+# tmux sozinho em qualquer terminal: só nas máquinas com AUTO_TMUX=1 no
+# (quem usa o Ratty não precisa: o terminal/ratty.toml já abre o tmux).
+#
+# ~/.bashrc.local (o item maquina do install.sh pergunta). Entra na sessão
+# "default" se ela existir, senão cria. Editores (TERM_PROGRAM) e ssh ficam de fora.
+if [ "${AUTO_TMUX:-0}" = 1 ] && [ -z "${TMUX:-}" ] && [ -z "${TERM_PROGRAM:-}" ] \
+	&& [ -z "${SSH_CONNECTION:-}" ] && command -v tmux >/dev/null 2>&1; then
+	tmux new-session -A -s default
+fi
+
 # Prompt: Starship com o tema do repositório (se o Starship estiver instalado)
 if command -v starship >/dev/null 2>&1; then
 	[ -f "$DOTFILES/prompt/starship.toml" ] && export STARSHIP_CONFIG="$DOTFILES/prompt/starship.toml"
 	eval "$(starship init bash)"
 fi
 
-# Boas-vindas: a arte do repositório; se não tiver, fastfetch/archey
-if [ -f "$DOTFILES/prompt/art.txt" ]; then
-	cat "$DOTFILES/prompt/art.txt"
-elif command -v fastfetch >/dev/null 2>&1; then
-	fastfetch
-elif command -v archey >/dev/null 2>&1; then
-	archey
+# Boas-vindas: a arte do repositório; se não tiver, fastfetch/archey.
+# Só no primeiro terminal: nem em cada painel do tmux nem em shell aberto
+# de dentro de outro (editor, `bash` dentro do bash).
+if [ -z "${TMUX:-}" ] && [ "${SHLVL:-1}" -le 1 ]; then
+	if [ -f "$DOTFILES/prompt/art.txt" ]; then
+		cat "$DOTFILES/prompt/art.txt"
+	elif command -v fastfetch >/dev/null 2>&1; then
+		fastfetch
+	elif command -v archey >/dev/null 2>&1; then
+		archey
+	fi
+	echo "༼ つ ◕_◕ ༽つ Bem vinda Ana Linda <3"
 fi
-echo "༼ つ ◕_◕ ༽つ Bem vinda Ana Linda <3"

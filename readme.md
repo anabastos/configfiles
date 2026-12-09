@@ -92,11 +92,12 @@ ou abra o Ubuntu e rode o comando do [Ubuntu](#ubuntu--debian).
 
 | Item | O que instala | Padrão |
 |---|---|:-:|
-| `dotfiles` | liga `~/.bashrc`, `~/.bash_profile`, `~/.gitconfig`, `~/.gitignore_global`, `~/.vimrc`, `~/.spacemacs`, `~/.editorconfig`, `~/.jsbeautifyrc` e o comando `nas` ao repositório. Os arquivos antigos vão pra `~/.dotfiles-backup/<data>/` | ✅ |
-| `base` | git, git-lfs, curl, vim, neovim, ripgrep, fzf, jq, tree, htop, gh, diff-so-fancy, bash-completion (+ bash novo no Mac, `wslu` no WSL) | ✅ |
+| `dotfiles` | liga `~/.bashrc`, `~/.bash_profile`, `~/.gitconfig`, `~/.gitignore_global`, `~/.vimrc`, `~/.spacemacs`, `~/.editorconfig`, `~/.tmux.conf`, `~/.config/nvim/init.vim` e os comandos `nas` e `segredo` ao repositório. Os arquivos antigos vão pra `~/.dotfiles-backup/<data>/` | ✅ |
+| `maquina` | pergunta o que é só desta máquina (e-mail do git, login do GitLab pelo `glab`, Docker, tmux abrindo sozinho, Discord no Emacs, tokens) e grava fora do repositório. Pode rodar de novo pra mudar | ✅ |
+| `base` | git, git-lfs, curl, vim, neovim, tmux, ripgrep, fzf, jq, tree, htop, gh, glab, diff-so-fancy, bash-completion (+ bash novo no Mac) | ✅ |
 | `prompt` | Starship + JetBrainsMono Nerd Font | ✅ |
 | `node` | **nvm** + Node LTS + pnpm + bun | ✅ |
-| `ai` | Claude Code (instalador oficial) + Codex e Copilot CLI | ✅ |
+| `ai` | Claude Code (instalador oficial) + `claude-agent-acp`, a ponte pro agent-shell do Emacs | ✅ |
 | `python` | Python 3 + pipx + **uv** | ✅ |
 | `go` | Go (versão oficial mais nova) + gopls e gotags | |
 | `rust` | Rust via rustup | ✅ |
@@ -108,6 +109,7 @@ ou abra o Ubuntu e rode o comando do [Ubuntu](#ubuntu--debian).
 | `hardware` | detecta a placa de vídeo e instala/confere o driver (Linux: NVIDIA, AMD, Intel; Mac: atualizações do sistema) | ✅ |
 | `nas` | monta as pastas do NAS e configura o comando `nas` | |
 | `tailscale` | Tailscale (Mac e Linux; no WSL use o do Windows) | |
+| `ratty` | terminal [Ratty](https://github.com/orhun/ratty) pelo cargo (precisa do item `rust`) + Nerd Font; a config vem com o item `dotfiles` | |
 
 ### Windows (`windows/instalar.ps1`)
 
@@ -207,10 +209,29 @@ nas umount
 
 | Arquivo | Pra quê |
 |---|---|
-| `~/.secrets` | tokens e senhas (`export GITHUB_TOKEN=...`). Carregado pelo bashrc |
-| `~/.bashrc.local` | ajustes só daquela máquina |
-| `~/.gitconfig.local` | criado pelo instalador. Assinatura GPG, pager etc. |
+| `~/.secrets` | tokens e senhas, com permissão 600. Use o comando `segredo`, não edite na mão. Carregado pelo bashrc |
+| `~/.bashrc.local` | ajustes só daquela máquina (`DOCKER_HOST`, tmux abrindo sozinho…) |
+| `~/.gitconfig.local` | e-mail do git desta máquina, login do GitLab pelo glab, assinatura GPG, pager |
+| `~/.spacemacs.local.el` | Emacs só desta máquina, ex.: `(setq ana/elcord t)` liga o Discord |
+| `~/.tmux.local.conf` | tmux só desta máquina |
 | `~/.config/nas/` | config e senha do NAS |
+
+O item **`maquina`** do instalador preenche esses arquivos com perguntas (rode de novo quando quiser mudar).
+Ele escreve só dentro de um bloco marcado `configfiles:maquina`; o resto do arquivo é seu.
+
+**Tokens e senhas: comando `segredo`**
+
+```sh
+segredo set ANTHROPIC_API_KEY   # pergunta o valor sem mostrar e salva em ~/.secrets
+segredo ls                      # lista só os nomes
+segredo get GITLAB_TOKEN        # pra usar em script: $(segredo get GITLAB_TOKEN)
+segredo rm NOME
+segredo check                   # permissão 600 e procura token esquecido no gitconfig/bashrc.local/repo
+```
+
+Nunca coloque token no `~/.gitconfig` (nem em `url … insteadOf`): use `gh auth login` / `glab auth login` e rode o item
+`maquina`, que liga o git a esses logins no `~/.gitconfig.local`. Não rode `gh auth setup-git` nem `git config --global`:
+o `~/.gitconfig` é link pro repositório, e eles escreveriam lá dentro. Use `git config -f ~/.gitconfig.local …`.
 
 Exemplo de `~/.gitconfig.local` com assinatura:
 
@@ -235,8 +256,8 @@ Exemplo de `~/.gitconfig.local` com assinatura:
 
 ## Spacemacs
 
-- Layers: JS/TS, Python, Rust, Clojure, Elixir, Haskell, OCaml, ReasonML, Dart, Elm, Docker, Kubernetes, org, git…
-- **agent-shell** pra usar o Claude Code e o Cursor dentro do Emacs:
+- Layers: JS/TS, Python, Rust, Clojure, Elixir, Haskell, OCaml, ReasonML, Elm, Docker, Kubernetes, org, git…
+- **agent-shell** pra usar o Claude Code dentro do Emacs:
   `M-x agent-shell-anthropic-start-claude-code`.
 - **elcord** mostra no Discord o que você está editando.
 - Fonte Victor Mono (com Fira Code de reserva).
@@ -245,6 +266,18 @@ Exemplo de `~/.gitconfig.local` com assinatura:
 
 O bashrc usa o **Starship** com o tema de [`prompt/starship.toml`](prompt) e mostra a arte de `prompt/art.txt`
 ao abrir o terminal. Se algum dos dois não existir, ele só pula.
+A arte só aparece no primeiro terminal: nem em painel do tmux nem em shell aberto dentro de outro.
+No fim do prompt fica um `λ`: verde se o último comando deu certo, rosa se falhou.
+
+## tmux
+
+`~/.tmux.conf` usa `TERM=tmux-256color` dentro do tmux (nunca o nome do terminal de fora, tipo `ratty`), liga
+truecolor, mouse, Esc sem atraso pro vim, painéis novos na mesma pasta e `Ctrl-h/j/k/l` andando entre painéis do tmux e
+janelas do vim. `prefixo r` recarrega a config.
+
+Quem abre o tmux é o **Ratty** (`[shell]` no `terminal/ratty.toml`): toda janela do Ratty entra na sessão `default`, e
+os outros terminais (editor, ssh) ficam com um bash normal. Pra abrir o tmux sozinho em qualquer terminal, ponha
+`export AUTO_TMUX=1` no `~/.bashrc.local` (o item `maquina` pergunta).
 
 ---
 
@@ -269,7 +302,8 @@ ao abrir o terminal. Se algum dos dois não existir, ele só pula.
 | `update` | atualiza o sistema (brew / apt / dnf / pacman) |
 
 Atalhos do git: `git l` (log em grafo), `git s` (status curto), `git go branch` (troca ou cria), `git dm` (apaga
-branches já mergeadas, nunca a main/master), `git amend`, `git reb 3` (rebase dos últimos 3), `git fc texto` (acha commit pelo código).
+branches já mergeadas, nunca a main/master), `git amend`, `git reb 3` (rebase dos últimos 3), `git fc texto` (acha commit pelo código), `git mr 123` / `git pr 45`
+(baixa um MR do GitLab ou PR do GitHub numa branch local).
 
 ---
 
@@ -316,9 +350,13 @@ git/
 vim/
   vimrc             config do vim (vim-plug)
   snippets/         snippets próprios
-editors/            spacemacs, editorconfig, jsbeautifyrc
+vim/init.vim        Neovim usando a mesma config do vim
+editors/            spacemacs, editorconfig
+tmux/tmux.conf      config do tmux
+terminal/ratty.toml config do terminal Ratty (fonte Nerd Font e cores do tema)
 prompt/             tema do Starship e arte de boas-vindas
 bin/nas             comando que monta as pastas do NAS
+bin/segredo         guarda tokens e senhas em ~/.secrets
 setup/Brewfile      pacotes e apps do Mac
 windows/            instalador do Windows (INSTALAR.cmd + instalar.ps1)
 docs/index.html     guia interativo

@@ -1,8 +1,19 @@
+# Padrão pra projetos que não trazem o próprio .editorconfig (linkado em ~/.editorconfig).
 root = true
 
 [*]
 charset = utf-8
-indent_style = tab
 end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{js,jsx,ts,tsx,mjs,cjs,json,jsonc,yml,yaml,toml,css,scss,html,vue,svelte,clj,cljs,cljc,edn,el,nix,tf}]
+indent_size = 2
+
+[{Makefile,*.mk,*.go,go.mod}]
+indent_style = tab
+
+[*.md]
+trim_trailing_whitespace = false

@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
 
-# cd também lista a pasta
-cd() {
-	builtin cd "$@" && ls
-}
-
 # REPL do Clojure quando chamado sem argumentos
 clj() {
 	if [ $# -eq 0 ]; then
@@ -56,13 +51,6 @@ server() {
 	local port="${1:-8000}"
 	(sleep 1 && open "http://localhost:${port}/") &
 	python3 -m http.server "$port"
-}
-
-# Servidor PHP na pasta atual
-phpserver() {
-	local port="${1:-4000}"
-	(sleep 1 && open "http://localhost:${port}/") &
-	php -S "localhost:${port}"
 }
 
 # `o` abre a pasta atual; `o arquivo` abre o arquivo (Finder/Explorer/xdg-open)

@@ -148,11 +148,12 @@ load_nvm() {
 # ================= ITENS =================
 # id|descrição|sistemas|marcado por padrão|categoria
 ITENS=(
-	"dotfiles|Dotfiles: liga bashrc, gitconfig, vimrc etc. (faz backup dos atuais)|macos linux wsl|1|terminal"
+	"dotfiles|Dotfiles: liga bashrc, gitconfig, vimrc, tmux etc. (faz backup dos atuais)|macos linux wsl|1|terminal"
+	"maquina|Esta máquina: e-mail do git, glab, Docker, tmux, Discord e segredos (fora do repo)|macos linux wsl|1|terminal"
 	"base|Ferramentas de terminal: git, curl, vim, neovim, ripgrep, fzf, jq, tree, htop…|macos linux wsl|1|terminal"
 	"prompt|Prompt Starship + fonte JetBrainsMono Nerd Font (ícones do tema)|macos linux wsl|1|terminal"
 	"node|Node.js LTS via nvm ${NVM_VERSION} + pnpm + bun|macos linux wsl|1|linguagens"
-	"ai|Claude Code (instalador oficial) + Codex e Copilot (precisam do Node)|macos linux wsl|1|linguagens"
+	"ai|Claude Code (instalador oficial) + ponte ACP pro Emacs|macos linux wsl|1|linguagens"
 	"python|Python 3 + pipx + uv|macos linux wsl|1|linguagens"
 	"go|Go (última versão oficial)|macos linux wsl|0|linguagens"
 	"rust|Rust via rustup|macos linux wsl|1|linguagens"
@@ -164,6 +165,7 @@ ITENS=(
 	"hardware|Detecta a placa de vídeo e instala/confere o driver|macos linux wsl|1|sistema"
 	"nas|NAS de casa (Portello Labs): monta as pastas compartilhadas + comando \`nas\`|macos linux wsl|0|casa"
 	"tailscale|Tailscale (acesso ao NAS fora de casa)|macos linux|0|casa"
+	"ratty|Terminal Ratty (GPU, via cargo) + JetBrainsMono Nerd Font|macos linux|0|terminal"
 )
 item_field() { local IFS='|'; read -r -a f <<<"$1"; echo "${f[$2]}"; }
 item_ok_here() { [[ " $(item_field "$1" 2) " == *" $OS "* ]]; }
@@ -192,9 +194,11 @@ do_dotfiles() {
 	link vim/vimrc              "$HOME/.vimrc"
 	link vim/init.vim           "$HOME/.config/nvim/init.vim"
 	link editors/editorconfig   "$HOME/.editorconfig"
-	link editors/jsbeautifyrc   "$HOME/.jsbeautifyrc"
+	link tmux/tmux.conf         "$HOME/.tmux.conf"
+	link terminal/ratty.toml    "$HOME/.config/ratty/ratty.toml"
 	link editors/spacemacs      "$HOME/.spacemacs"
 	link bin/nas                "$HOME/.local/bin/nas"
+	link bin/segredo            "$HOME/.local/bin/segredo"
 
 	# Config local do git (fora do repositório)
 	if [ ! -f "$HOME/.gitconfig.local" ]; then
@@ -226,8 +230,8 @@ do_base() {
 	step "Ferramentas de terminal"
 	case "$PM" in
 		brew)
-			pkg_install bash bash-completion@2 coreutils git git-lfs gh gnupg pinentry-mac \
-				vim neovim tree htop ripgrep fzf jq wget diff-so-fancy fastfetch pigz zstd
+			pkg_install bash bash-completion@2 coreutils git git-lfs gh glab gnupg pinentry-mac \
+				vim neovim tmux tree htop ripgrep fzf jq wget diff-so-fancy fastfetch pigz zstd
 			# bash novo como shell padrão (o do macOS é o 3.2, de 2007)
 			local nb; nb="$(brew --prefix 2>/dev/null)/bin/bash"
 			if [ "$DRY" = 0 ] && [ -x "$nb" ] && [ "$SHELL" != "$nb" ] && ask_yn "Usar o bash novo ($nb) como shell padrão?" s; then
@@ -236,8 +240,7 @@ do_base() {
 			fi ;;
 		apt)
 			pkg_install git git-lfs curl wget ca-certificates gnupg unzip zip build-essential \
-				vim neovim tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy gh dnsutils
-			[ "$OS" = wsl ] && pkg_install wslu
+				vim neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy gh glab bind9-dnsutils
 			# diff-so-fancy não está no apt do Ubuntu 24.04: vai pelo npm se tiver Node
 			if ! has diff-so-fancy; then
 				load_nvm 2>/dev/null || true
@@ -245,10 +248,10 @@ do_base() {
 			fi ;;
 		dnf)
 			pkg_install git git-lfs curl wget gnupg2 unzip zip gcc make \
-				vim-enhanced neovim tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch gh bind-utils ;;
+				vim-enhanced neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch gh glab bind-utils ;;
 		pacman)
 			pkg_install git git-lfs curl wget gnupg unzip zip base-devel \
-				vim neovim tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy github-cli bind ;;
+				vim neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy github-cli glab bind ;;
 	esac
 }
 
@@ -311,12 +314,92 @@ do_ai() {
 		run_sh 'curl -fsSL https://claude.ai/install.sh | bash' || falhou "Claude Code"
 	fi
 
-	step "Codex e Copilot CLI"
+	step "Ponte ACP (Claude Code dentro do Emacs, pelo agent-shell)"
 	[ "$DRY" = 1 ] || load_nvm || true
 	if [ "$DRY" = 0 ] && ! has npm; then
-		falhou "Codex/Copilot: precisa do Node (marque o item node)"; return
+		warn "precisa do Node pra ponte ACP (marque o item node); o Claude Code no terminal já funciona"; return
 	fi
-	npm_install @openai/codex @github/copilot || falhou "Codex/Copilot"
+	npm_install @agentclientprotocol/claude-agent-acp || falhou "claude-agent-acp"
+}
+
+# Escreve um bloco gerenciado (entre marcadores) num arquivo, trocando o anterior.
+# put_block arquivo "conteúdo" [prefixo de comentário]
+put_block() {
+	local f="$1" body="$2" c="${3:-#}" tmp
+	local b="$c >>> configfiles:maquina (gerado pelo install.sh; edite rodando o item maquina)" e="$c <<< configfiles:maquina"
+	touch "$f"
+	tmp="$(mktemp)"
+	awk -v b="$c >>> configfiles:maquina" -v e="$e" 'index($0,b)==1{skip=1;next} index($0,e)==1{skip=0;next} !skip' "$f" >"$tmp"
+	[ -n "$body" ] && printf '%s\n%s\n%s\n' "$b" "$body" "$e" >>"$tmp"
+	mv "$tmp" "$f"
+}
+
+# Pergunta um texto; com -y fica com o padrão
+ask_text() { # ask_text "pergunta" padrão → ecoa a resposta
+	local ans
+	if [ "$YES" = 1 ]; then echo "$2"; return; fi
+	read -r -p "  $1 [$2]: " ans
+	echo "${ans:-$2}"
+}
+
+do_maquina() {
+	step "Esta máquina (fica fora do repositório)"
+	if [ "$DRY" = 1 ]; then
+		printf '%s  (perguntaria e-mail do git, glab, Docker, tmux, Discord no Emacs e segredos; escreveria ~/.gitconfig.local, ~/.bashrc.local, ~/.spacemacs.local.el e ~/.secrets)%s\n' "$DIM" "$R"
+		return
+	fi
+	local gl="$HOME/.gitconfig.local" v
+
+	# Git: identidade desta máquina (ex.: e-mail do trabalho) sobrescreve a do repositório
+	v="$(ask_text "Nome no git nesta máquina" "$(git config -f "$gl" user.name || git config user.name || echo "")")"
+	[ -n "$v" ] && git config -f "$gl" user.name "$v"
+	v="$(ask_text "E-mail no git nesta máquina" "$(git config -f "$gl" user.email || git config user.email || echo "")")"
+	[ -n "$v" ] && git config -f "$gl" user.email "$v" && ok "git: $v"
+
+	# GitLab: o glab guarda o login e entrega pro git (nada de token no gitconfig)
+	if has glab; then
+		git config -f "$gl" --unset-all credential.https://gitlab.com.helper 2>/dev/null || true
+		git config -f "$gl" --add credential.https://gitlab.com.helper ''
+		git config -f "$gl" --add credential.https://gitlab.com.helper '!glab auth git-credential'
+		ok "git usa o login do glab no gitlab.com (se precisar: glab auth login)"
+	fi
+
+	# GitHub: mesma ideia com o gh. Vai pro .gitconfig.local porque o ~/.gitconfig
+	# é link pro repositório (um `gh auth setup-git` escreveria dentro dele).
+	if has gh; then
+		local h
+		for h in https://github.com https://gist.github.com; do
+			git config -f "$gl" --unset-all "credential.$h.helper" 2>/dev/null || true
+			git config -f "$gl" --add "credential.$h.helper" ''
+			git config -f "$gl" --add "credential.$h.helper" "!$(command -v gh) auth git-credential"
+		done
+		ok "git usa o login do gh no github.com (se precisar: gh auth login)"
+	fi
+
+	# ~/.bashrc.local
+	local body=""
+	if [ -S /var/run/docker.sock ] && ask_yn "Forçar o Docker do sistema (DOCKER_HOST=unix:///var/run/docker.sock; útil se sobrou o podman-docker)?" n; then
+		body+=$'export DOCKER_HOST=unix:///var/run/docker.sock\n'
+	fi
+	if has tmux && ask_yn "Abrir o tmux sozinho em QUALQUER terminal novo? (o Ratty já abre o tmux pela config dele; isso é pra outros terminais)" n; then
+		body+=$'export AUTO_TMUX=1\n'
+	fi
+	put_block "$HOME/.bashrc.local" "${body%$'\n'}"
+	ok "~/.bashrc.local atualizado"
+
+	# ~/.spacemacs.local.el
+	local el="(setq ana/elcord nil)"
+	ask_yn "Mostrar no Discord o que você edita no Emacs (elcord)?" n && el="(setq ana/elcord t)"
+	put_block "$HOME/.spacemacs.local.el" "$el" ";;"
+	ok "~/.spacemacs.local.el: $el"
+
+	# Segredos: nunca no repositório, sempre no ~/.secrets via `segredo`
+	local seg="$DOTFILES/bin/segredo" s
+	for s in ANTHROPIC_API_KEY GITLAB_TOKEN; do
+		if "$seg" ls | grep -qx "$s"; then ok "segredo $s já salvo"
+		elif ask_yn "Salvar $s agora (fica só em ~/.secrets)?" n; then "$seg" set "$s"; fi
+	done
+	ok "mais segredos depois: segredo set NOME · segredo ls · segredo check"
 }
 
 do_python() {
@@ -398,8 +481,9 @@ do_emacs() {
 	# Servidores de linguagem e ferramentas que o .spacemacs usa
 	[ "$DRY" = 1 ] || load_nvm || true
 	if [ "$DRY" = 1 ] || has npm; then
-		npm_install typescript typescript-language-server pyright yaml-language-server \
-			dockerfile-language-server-nodejs prettier import-js @agentclientprotocol/claude-agent-acp \
+		# typescript@6: o 7 não traz mais o tsserver, que o typescript-language-server usa
+		npm_install typescript@6 typescript-language-server pyright yaml-language-server \
+			dockerfile-language-server-nodejs prettier @agentclientprotocol/claude-agent-acp \
 			|| falhou "servidores de linguagem (npm)"
 	else
 		warn "sem Node: marque o item node pra instalar os servidores de linguagem do Spacemacs"
@@ -530,7 +614,7 @@ do_hardware() {
 				ok "Intel usa o driver do próprio kernel; instalando Mesa/Vulkan atualizados"
 				case "$PM" in
 					apt) pkg_install mesa-vulkan-drivers intel-media-va-driver ;;
-					dnf) pkg_install mesa-vulkan-drivers intel-media-driver ;;
+					dnf) pkg_install mesa-vulkan-drivers libva-intel-media-driver ;;
 					pacman) pkg_install mesa vulkan-intel intel-media-driver ;;
 				esac
 			fi
@@ -551,11 +635,21 @@ do_macapps() {
 	run brew bundle --file "$DOTFILES/setup/Brewfile" || falhou "brew bundle (veja quais falharam acima)"
 }
 
+do_ratty() {
+	step "Ratty"
+	local cargo="${HOME}/.cargo/bin/cargo"; has cargo && cargo="$(command -v cargo)"
+	if [ "$DRY" = 0 ] && [ ! -x "$cargo" ]; then falhou "Ratty: precisa do Rust (marque o item rust)"; return; fi
+	# --locked: usa as versões testadas pelo autor; roda de novo pra atualizar
+	run "$cargo" install --locked ratty || falhou "Ratty (cargo install)"
+	[ -f "$HOME/.local/share/fonts/JetBrainsMonoNerd/JetBrainsMonoNerdFont-Regular.ttf" ] || do_prompt
+	ok "config em ~/.config/ratty/ratty.toml (item dotfiles). Pra virar o terminal padrão, escolha nas configurações do sistema"
+}
+
 do_tailscale() {
 	step "Tailscale"
 	if has tailscale; then ok "já instalado"; return; fi
 	case "$OS" in
-		macos) ensure_brew; run brew install --cask tailscale || falhou "Tailscale" ;;
+		macos) ensure_brew; run brew install --cask tailscale-app || falhou "Tailscale" ;;
 		linux) run_sh 'curl -fsSL https://tailscale.com/install.sh | sh' && run sudo tailscale up || falhou "Tailscale" ;;
 	esac
 }
@@ -730,7 +824,9 @@ esac
 printf '\n   %s★ vou instalar%s %s%s%s%s\n' "$PINK$B" "$R" "$TEAL" "${CHOSEN[*]}" "$R" "$([ "$DRY" = 1 ] && printf '  %s(só mostrando, dry-run)%s' "$YLW" "$R")"
 
 # Pede a senha do sudo uma vez no começo (não precisa no Mac se só tiver brew)
-if [ "$DRY" = 0 ] && [ "$OS" != macos ] && [[ " ${CHOSEN[*]} " != " dotfiles " ]]; then
+PRECISA_SUDO=0
+for c in "${CHOSEN[@]}"; do case "$c" in dotfiles|maquina) ;; *) PRECISA_SUDO=1 ;; esac; done
+if [ "$DRY" = 0 ] && [ "$OS" != macos ] && [ "$PRECISA_SUDO" = 1 ]; then
 	sudo -v || { err "precisa de sudo"; exit 1; }
 fi
 
