@@ -189,6 +189,7 @@ do_dotfiles() {
 	link git/gitconfig          "$HOME/.gitconfig"
 	link git/gitignore_global   "$HOME/.gitignore_global"
 	link vim/vimrc              "$HOME/.vimrc"
+	link vim/init.vim           "$HOME/.config/nvim/init.vim"
 	link editors/editorconfig   "$HOME/.editorconfig"
 	link editors/jsbeautifyrc   "$HOME/.jsbeautifyrc"
 	link editors/spacemacs      "$HOME/.spacemacs"
@@ -203,6 +204,11 @@ do_dotfiles() {
 				echo "; Config do git só desta máquina (não vai pro repositório)"
 				if has diff-so-fancy; then
 					printf '[core]\n\tpager = diff-so-fancy | less --tabs=4 -RFX\n[interactive]\n\tdiffFilter = diff-so-fancy --patch\n'
+				fi
+				# No WSL, usa o login do GitHub que já está salvo no Windows
+				local gcm="/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"
+				if [ "$OS" = wsl ] && [ -x "$gcm" ]; then
+					printf '[credential]\n\thelper = "%s"\n' "$gcm"
 				fi
 				echo "; Pra assinar commits com GPG, descomente e coloque sua chave:"
 				echo ";[user]"
