@@ -240,8 +240,7 @@ do_base() {
 			fi ;;
 		apt)
 			pkg_install git git-lfs curl wget ca-certificates gnupg unzip zip build-essential \
-				vim neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy gh glab dnsutils
-			[ "$OS" = wsl ] && pkg_install wslu
+				vim neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy gh glab bind9-dnsutils
 			# diff-so-fancy não está no apt do Ubuntu 24.04: vai pelo npm se tiver Node
 			if ! has diff-so-fancy; then
 				load_nvm 2>/dev/null || true
@@ -470,8 +469,9 @@ do_emacs() {
 	# Servidores de linguagem e ferramentas que o .spacemacs usa
 	[ "$DRY" = 1 ] || load_nvm || true
 	if [ "$DRY" = 1 ] || has npm; then
-		npm_install typescript typescript-language-server pyright yaml-language-server \
-			dockerfile-language-server-nodejs prettier import-js @agentclientprotocol/claude-agent-acp \
+		# typescript@6: o 7 não traz mais o tsserver, que o typescript-language-server usa
+		npm_install typescript@6 typescript-language-server pyright yaml-language-server \
+			dockerfile-language-server-nodejs prettier @agentclientprotocol/claude-agent-acp \
 			|| falhou "servidores de linguagem (npm)"
 	else
 		warn "sem Node: marque o item node pra instalar os servidores de linguagem do Spacemacs"
@@ -602,7 +602,7 @@ do_hardware() {
 				ok "Intel usa o driver do próprio kernel; instalando Mesa/Vulkan atualizados"
 				case "$PM" in
 					apt) pkg_install mesa-vulkan-drivers intel-media-va-driver ;;
-					dnf) pkg_install mesa-vulkan-drivers intel-media-driver ;;
+					dnf) pkg_install mesa-vulkan-drivers libva-intel-media-driver ;;
 					pacman) pkg_install mesa vulkan-intel intel-media-driver ;;
 				esac
 			fi
@@ -637,7 +637,7 @@ do_tailscale() {
 	step "Tailscale"
 	if has tailscale; then ok "já instalado"; return; fi
 	case "$OS" in
-		macos) ensure_brew; run brew install --cask tailscale || falhou "Tailscale" ;;
+		macos) ensure_brew; run brew install --cask tailscale-app || falhou "Tailscale" ;;
 		linux) run_sh 'curl -fsSL https://tailscale.com/install.sh | sh' && run sudo tailscale up || falhou "Tailscale" ;;
 	esac
 }

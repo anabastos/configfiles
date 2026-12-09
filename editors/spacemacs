@@ -64,7 +64,6 @@ This function should only modify configuration layer settings."
      vimscript
      (javascript :variables
                  javascript-backend 'lsp
-                 javascript-import-tool 'import-js
                  javascript-fmt-tool 'prettier
                  javascript-fmt-on-save t
                  node-add-modules-path t

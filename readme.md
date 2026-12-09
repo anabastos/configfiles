@@ -94,7 +94,7 @@ ou abra o Ubuntu e rode o comando do [Ubuntu](#ubuntu--debian).
 |---|---|:-:|
 | `dotfiles` | liga `~/.bashrc`, `~/.bash_profile`, `~/.gitconfig`, `~/.gitignore_global`, `~/.vimrc`, `~/.spacemacs`, `~/.editorconfig`, `~/.tmux.conf`, `~/.config/nvim/init.vim` e os comandos `nas` e `segredo` ao repositório. Os arquivos antigos vão pra `~/.dotfiles-backup/<data>/` | ✅ |
 | `maquina` | pergunta o que é só desta máquina (e-mail do git, login do GitLab pelo `glab`, Docker, tmux abrindo sozinho, Discord no Emacs, tokens) e grava fora do repositório. Pode rodar de novo pra mudar | ✅ |
-| `base` | git, git-lfs, curl, vim, neovim, tmux, ripgrep, fzf, jq, tree, htop, gh, glab, diff-so-fancy, bash-completion (+ bash novo no Mac, `wslu` no WSL) | ✅ |
+| `base` | git, git-lfs, curl, vim, neovim, tmux, ripgrep, fzf, jq, tree, htop, gh, glab, diff-so-fancy, bash-completion (+ bash novo no Mac) | ✅ |
 | `prompt` | Starship + JetBrainsMono Nerd Font | ✅ |
 | `node` | **nvm** + Node LTS + pnpm + bun | ✅ |
 | `ai` | Claude Code (instalador oficial) + `claude-agent-acp`, a ponte pro agent-shell do Emacs | ✅ |
