@@ -6,6 +6,7 @@
 #   ./install.sh --only node,ai   instala só esses itens
 #   ./install.sh --list           mostra os itens
 #   ./install.sh --dry-run        mostra o que faria, sem fazer nada
+#   ./install.sh --doctor         confere links, programas, fonte e segredos (não muda nada)
 #
 # Pode rodar de novo quantas vezes quiser: o que já existe é pulado.
 
@@ -172,6 +173,22 @@ item_ok_here() { [[ " $(item_field "$1" 2) " == *" $OS "* ]]; }
 
 # ================= INSTALAÇÕES =================
 
+# Arquivos do repositório → onde eles aparecem no home (item dotfiles e --doctor)
+LINKS=(
+	"bash/bashrc|$HOME/.bashrc"
+	"bash/bash_profile|$HOME/.bash_profile"
+	"git/gitconfig|$HOME/.gitconfig"
+	"git/gitignore_global|$HOME/.gitignore_global"
+	"vim/vimrc|$HOME/.vimrc"
+	"vim/init.vim|$HOME/.config/nvim/init.vim"
+	"editors/editorconfig|$HOME/.editorconfig"
+	"tmux/tmux.conf|$HOME/.tmux.conf"
+	"terminal/ratty.toml|$HOME/.config/ratty/ratty.toml"
+	"editors/spacemacs|$HOME/.spacemacs"
+	"bin/nas|$HOME/.local/bin/nas"
+	"bin/segredo|$HOME/.local/bin/segredo"
+)
+
 do_dotfiles() {
 	step "Dotfiles"
 	local backup
@@ -187,18 +204,8 @@ do_dotfiles() {
 		run mkdir -p "$(dirname "$dst")"
 		run ln -s "$src" "$dst" && ok "$dst → $1"
 	}
-	link bash/bashrc            "$HOME/.bashrc"
-	link bash/bash_profile      "$HOME/.bash_profile"
-	link git/gitconfig          "$HOME/.gitconfig"
-	link git/gitignore_global   "$HOME/.gitignore_global"
-	link vim/vimrc              "$HOME/.vimrc"
-	link vim/init.vim           "$HOME/.config/nvim/init.vim"
-	link editors/editorconfig   "$HOME/.editorconfig"
-	link tmux/tmux.conf         "$HOME/.tmux.conf"
-	link terminal/ratty.toml    "$HOME/.config/ratty/ratty.toml"
-	link editors/spacemacs      "$HOME/.spacemacs"
-	link bin/nas                "$HOME/.local/bin/nas"
-	link bin/segredo            "$HOME/.local/bin/segredo"
+	local l
+	for l in "${LINKS[@]}"; do link "${l%%|*}" "${l#*|}"; done
 
 	# Config local do git (fora do repositório)
 	if [ ! -f "$HOME/.gitconfig.local" ]; then
@@ -745,9 +752,45 @@ EOF
 	fi
 }
 
+
+# ---------- --doctor: só confere, não instala nem muda nada ----------
+doctor() {
+	local probs=0 l src dst t
+	bad() { err "$1"; probs=$((probs + 1)); }
+	step "Links do repositório"
+	for l in "${LINKS[@]}"; do
+		src="$DOTFILES/${l%%|*}"; dst="${l#*|}"
+		if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then ok "${dst/#$HOME/\~}"
+		elif [ -e "$dst" ]; then bad "${dst/#$HOME/\~} existe mas não é link pro repositório (item dotfiles)"
+		else bad "${dst/#$HOME/\~} não existe (item dotfiles)"; fi
+	done
+	step "Programas"
+	for t in git curl vim nvim tmux rg fzf jq gh glab starship node uv cargo claude; do
+		has "$t" && ok "$t" || bad "$t não encontrado"
+	done
+	if [ "$OS" = macos ]; then has pbcopy && ok "pbcopy" || bad "pbcopy não encontrado"
+	elif has wl-copy || has xclip; then ok "área de transferência: $(has wl-copy && echo wl-copy || echo xclip)"
+	else bad "sem wl-copy nem xclip: copiar no tmux não chega na área de transferência"; fi
+	step "Terminal"
+	if has fc-list; then
+		[ "$(fc-list 2>/dev/null | grep -ci "JetBrainsMono Nerd")" -gt 0 ] && ok "JetBrainsMono Nerd Font" || bad "falta a JetBrainsMono Nerd Font (item prompt): ícones do prompt viram quadradinho"
+	fi
+	infocmp tmux-256color >/dev/null 2>&1 && ok "terminfo tmux-256color" || bad "sem terminfo tmux-256color (pacote ncurses-term)"
+	step "Esta máquina"
+	if git config -f "$HOME/.gitconfig.local" user.email >/dev/null 2>&1; then ok "e-mail do git: $(git config -f "$HOME/.gitconfig.local" user.email)"
+	else bad "sem e-mail desta máquina no ~/.gitconfig.local (item maquina)"; fi
+	if [ -x "$DOTFILES/bin/segredo" ]; then
+		"$DOTFILES/bin/segredo" check | while read -r line; do printf '    %s\n' "$line"; done
+		[ "$("$DOTFILES/bin/segredo" check | grep -c "✗")" -gt 0 ] && probs=$((probs + 1))
+	fi
+	echo
+	if [ "$probs" -eq 0 ]; then printf '   %s★ tudo certo ★%s\n' "$NEON$B" "$R"; return 0; fi
+	printf '   %s%s coisa(s) pra arrumar acima%s\n' "$YLW$B" "$probs" "$R"; return 1
+}
+
 # ================= MENU =================
 
-usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; }
 
 list_items() {
 	local i
@@ -821,6 +864,7 @@ while [ $# -gt 0 ]; do
 		--dry-run) DRY=1 ;;
 		-y|--yes) YES=1 ;;
 		--list) list_items; exit 0 ;;
+		--doctor) doctor; exit $? ;;
 		-h|--help) usage; exit 0 ;;
 		*) err "opção desconhecida: $1"; usage; exit 1 ;;
 	esac
