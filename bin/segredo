@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# segredo: guarda tokens e senhas desta máquina FORA do repositório.
+#
+#   segredo set NOME        pergunta o valor (sem mostrar) e salva
+#   segredo get NOME        mostra o valor (pra usar em script: $(segredo get X))
+#   segredo ls              lista só os NOMES salvos
+#   segredo rm NOME         apaga
+#   segredo edit            abre o arquivo no $EDITOR
+#   segredo check           confere permissões e se algum segredo vazou pro git
+#
+# Tudo fica em ~/.secrets (permissão 600), que o bashrc carrega como
+# `export NOME=valor`. Depois de set/rm, abra um terminal novo ou rode `reload`.
+set -euo pipefail
+
+FILE="${SECRETS_FILE:-$HOME/.secrets}"
+umask 077
+[ -f "$FILE" ] || { printf '# Segredos desta máquina (gerado por `segredo`). Não versionar.\n' >"$FILE"; }
+chmod 600 "$FILE"
+
+valid() { [[ $1 =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || { echo "nome inválido: '$1' (use LETRAS_NUMEROS_E_UNDERLINE)" >&2; exit 2; }; }
+without() { grep -v -E "^export $1=" "$FILE" || true; }
+
+cmd="${1:-ls}"; shift || true
+case "$cmd" in
+	set)
+		[ $# -ge 1 ] || { echo "uso: segredo set NOME" >&2; exit 2; }
+		valid "$1"
+		if [ -t 0 ]; then read -r -s -p "valor de $1: " v; echo; else IFS= read -r v; fi
+		[ -n "$v" ] || { echo "valor vazio, nada salvo" >&2; exit 1; }
+		tmp="$(mktemp "$FILE.XXXX")"
+		{ without "$1"; printf 'export %s=%q\n' "$1" "$v"; } >"$tmp"
+		mv "$tmp" "$FILE"; chmod 600 "$FILE"; unset v
+		echo "salvo: $1 (abra um terminal novo ou rode: reload)" ;;
+	get)
+		valid "${1:-}"
+		( set +u; source "$FILE"; v="${!1-}"; [ -n "$v" ] || { echo "não existe: $1" >&2; exit 1; }; printf '%s\n' "$v" ) ;;
+	ls|list)
+		grep -oE '^export [A-Za-z_][A-Za-z0-9_]*' "$FILE" | cut -d' ' -f2 | sort || true ;;
+	rm)
+		valid "${1:-}"
+		tmp="$(mktemp "$FILE.XXXX")"; without "$1" >"$tmp"; mv "$tmp" "$FILE"; chmod 600 "$FILE"
+		echo "apagado: $1" ;;
+	edit)
+		"${EDITOR:-vi}" "$FILE"; chmod 600 "$FILE" ;;
+	check)
+		ok=1
+		[ "$(stat -c %a "$FILE" 2>/dev/null || stat -f %Lp "$FILE")" = 600 ] && echo "✓ $FILE com permissão 600" || { echo "✗ $FILE não está com 600"; ok=0; }
+		for f in ~/.gitconfig ~/.gitconfig.local ~/.bashrc.local ~/.profile; do
+			[ -f "$f" ] || continue
+			if grep -qE '(glpat-|ghp_|github_pat_|sk-ant-|xox[bp]-|AKIA[0-9A-Z]{16})' "$f"; then echo "✗ parece ter um token em $f: mova com 'segredo set'"; ok=0; fi
+		done
+		if [ -n "${DOTFILES:-}" ] && git -C "$DOTFILES" grep -qE '(glpat-|ghp_|github_pat_|sk-ant-|xox[bp]-)' 2>/dev/null; then echo "✗ tem token versionado no repositório $DOTFILES"; ok=0; fi
+		[ $ok = 1 ] && echo "✓ nenhum token solto encontrado" ;;
+	-h|--help|help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' ;;
+	*) echo "comando desconhecido: $cmd (veja: segredo help)" >&2; exit 2 ;;
+esac
