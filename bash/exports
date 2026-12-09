@@ -72,6 +72,9 @@ path_append /usr/local/go/bin
 # Rust
 path_prepend "$HOME/.cargo/bin"
 
+# Bun
+path_prepend "$HOME/.bun/bin"
+
 # Ruby (Ruby do brew no Mac, rvm em qualquer lugar)
 [ -n "$HOMEBREW_PREFIX" ] && path_prepend "$HOMEBREW_PREFIX/opt/ruby/bin"
 path_append "$HOME/.rvm/bin"

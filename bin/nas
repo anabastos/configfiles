@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# nas: monta/desmonta as pastas compartilhadas do NAS de casa.
+#
+#   nas mount     monta todas as pastas (ou: nas mount projects)
+#   nas umount    desmonta
+#   nas status    mostra o que está montado
+#   nas open      abre a pasta do NAS no Finder/Explorer
+#
+# Config em ~/.config/nas/config (criada pelo ./install.sh, item "nas").
+
+set -uo pipefail
+CONF="$HOME/.config/nas/config"
+CRED="$HOME/.config/nas/credentials"
+if [ ! -f "$CONF" ]; then
+	echo "Sem config. Rode: ~/configfiles/install.sh --only nas" >&2
+	exit 1
+fi
+# shellcheck disable=SC1090
+source "$CONF"
+: "${NAS_HOST:?}" "${NAS_USER:?}" "${NAS_SHARES:?}" "${NAS_MOUNT:=$HOME/nas}"
+
+cmd="${1:-status}"; shift || true
+shares="${*:-$NAS_SHARES}"
+
+is_mounted() { mount | grep -q " on $(cd "$1" 2>/dev/null && pwd -P) "; }
+
+mount_one() {
+	local s="$1" dir="$NAS_MOUNT/$1"
+	case "$(uname -s)" in
+		Darwin)
+			# O macOS monta em /Volumes/<pasta>; ~/nas/<pasta> vira um atalho pra lá.
+			# A senha vem do Keychain (na primeira vez o macOS pergunta e oferece salvar).
+			if [ ! -d "/Volumes/$s" ]; then
+				osascript -e "mount volume \"smb://$NAS_USER@$NAS_HOST/$s\"" >/dev/null || return 1
+			fi
+			mkdir -p "$NAS_MOUNT"
+			[ -L "$dir" ] || ln -s "/Volumes/$s" "$dir"
+			;;
+		*)
+			mkdir -p "$dir"
+			is_mounted "$dir" && { echo "  $s já montado"; return 0; }
+			[ -f "$CRED" ] || { echo "Sem $CRED. Rode: ~/configfiles/install.sh --only nas" >&2; return 1; }
+			sudo mount -t cifs "//$NAS_HOST/$s" "$dir" \
+				-o "credentials=$CRED,uid=$(id -u),gid=$(id -g),iocharset=utf8" || return 1
+			;;
+	esac
+	echo "  ✓ $s → $dir"
+}
+
+umount_one() {
+	local s="$1" dir="$NAS_MOUNT/$1"
+	case "$(uname -s)" in
+		Darwin) [ -d "/Volumes/$s" ] && diskutil unmount "/Volumes/$s" >/dev/null && echo "  ✓ $s desmontado" ;;
+		*) is_mounted "$dir" && sudo umount "$dir" && echo "  ✓ $s desmontado" ;;
+	esac
+}
+
+case "$cmd" in
+	mount|m)
+		rc=0; for s in $shares; do mount_one "$s" || { echo "  ✗ $s não montou" >&2; rc=1; }; done; exit $rc ;;
+	umount|unmount|u)
+		for s in $shares; do umount_one "$s"; done ;;
+	status|s)
+		echo "NAS: $NAS_USER@$NAS_HOST"
+		for s in $shares; do
+			if [ "$(uname -s)" = Darwin ]; then
+				[ -d "/Volumes/$s" ] && echo "  ● $s montado" || echo "  ○ $s"
+			else
+				is_mounted "$NAS_MOUNT/$s" && echo "  ● $s montado em $NAS_MOUNT/$s" || echo "  ○ $s"
+			fi
+		done ;;
+	open|o)
+		target="$NAS_MOUNT${1:+/$1}"
+		if [ "$(uname -s)" = Darwin ]; then open "$target"
+		elif command -v wslview >/dev/null 2>&1; then wslview "$target"
+		else xdg-open "$target" >/dev/null 2>&1 &
+		fi ;;
+	-h|--help|help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' ;;
+	*) echo "comando desconhecido: $cmd (use: mount, umount, status, open)" >&2; exit 1 ;;
+esac

@@ -14,25 +14,61 @@ bash/
   os/macos.sh     só no Mac (pbcopy, osascript, Spotlight…)
   os/linux.sh     só no Linux (xdg-open, xclip, apt/dnf/pacman…)
   os/wsl.sh       extras do WSL por cima do Linux (clip.exe, wslview, `win`)
+prompt/           tema do Starship e arte de boas-vindas
 git/
   gitconfig         config comum; inclui ~/.gitconfig.local no fim
   gitignore_global  ignorados em todos os repositórios
 vim/vimrc
 editors/          spacemacs, editorconfig, jsbeautifyrc
-setup/            listas de pacotes por sistema
+setup/            Brewfile do Mac
+bin/nas           monta as pastas do NAS
+install.sh        instalador com menu (Mac/Linux/WSL)
+windows/          instalador do Windows (winget + WSL + NAS)
 ```
 
 ## Instalar
 
+### Mac, Linux ou WSL
+
 ```sh
 git clone https://github.com/anabastos/configfiles ~/configfiles
-cd ~/configfiles
-ln -sf "$PWD/bash/bashrc"          ~/.bashrc
-ln -sf "$PWD/bash/bash_profile"    ~/.bash_profile
-ln -sf "$PWD/git/gitconfig"        ~/.gitconfig
-ln -sf "$PWD/git/gitignore_global" ~/.gitignore_global
-ln -sf "$PWD/vim/vimrc"            ~/.vimrc
+~/configfiles/install.sh
 ```
+
+Abre um menu pra marcar o que instalar:
+
+| item | o que faz |
+|---|---|
+| `dotfiles` | liga `~/.bashrc`, `~/.gitconfig`, `~/.vimrc` etc. ao repositório (backup dos antigos em `~/.dotfiles-backup/`) |
+| `base` | git, vim, neovim, ripgrep, fzf, jq, tree, htop, gh, diff-so-fancy… |
+| `prompt` | Starship + JetBrainsMono Nerd Font |
+| `node` | nvm + Node LTS + pnpm + bun |
+| `ai` | Claude Code, Codex e Copilot CLI |
+| `python` / `go` / `rust` / `clojure` | linguagens (Clojure inclui Java e Leiningen) |
+| `emacs` | Emacs + Spacemacs |
+| `macapps` | só no Mac: apps do `setup/Brewfile` |
+| `nas` | monta as pastas do NAS e instala o comando `nas` |
+| `tailscale` | Tailscale (no WSL use o do Windows) |
+
+Sem menu: `./install.sh --only dotfiles,node` · `./install.sh --all` · `./install.sh --dry-run` mostra o que faria.
+
+### Windows
+
+Dê dois cliques em `windows/INSTALAR.cmd`. Ele mostra um menu com os programas (via winget), WSL + Ubuntu,
+os configfiles dentro do WSL e o mapeamento do NAS como unidades (`M:` música, `P:` projetos, `B:` backup).
+
+### NAS
+
+Depois do item `nas`:
+
+```sh
+nas mount      # monta sharedmusic, projects e backup em ~/nas
+nas status
+nas umount
+```
+
+A config fica em `~/.config/nas/` (fora do repositório). No Linux/WSL a senha fica em
+`~/.config/nas/credentials` com permissão 600; no Mac, no Keychain; no Windows, no Gerenciador de Credenciais.
 
 ## Coisas de cada máquina (fora do repositório)
 

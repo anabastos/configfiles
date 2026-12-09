@@ -53,8 +53,16 @@ for file in ~/.secrets ~/.bashrc.local; do
 done
 unset file
 
-# Boas-vindas (só mostra o archey/fastfetch se estiver instalado)
-if command -v fastfetch >/dev/null 2>&1; then
+# Prompt: Starship com o tema do repositório (se o Starship estiver instalado)
+if command -v starship >/dev/null 2>&1; then
+	[ -f "$DOTFILES/prompt/starship.toml" ] && export STARSHIP_CONFIG="$DOTFILES/prompt/starship.toml"
+	eval "$(starship init bash)"
+fi
+
+# Boas-vindas: a arte do repositório; se não tiver, fastfetch/archey
+if [ -f "$DOTFILES/prompt/art.txt" ]; then
+	cat "$DOTFILES/prompt/art.txt"
+elif command -v fastfetch >/dev/null 2>&1; then
 	fastfetch
 elif command -v archey >/dev/null 2>&1; then
 	archey

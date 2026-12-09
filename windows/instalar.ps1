@@ -1,0 +1,215 @@
+﻿# Instalador do Windows: programas via winget, WSL com os configfiles e NAS.
+# Rode pelo INSTALAR.cmd (duplo clique). Pode rodar de novo: o que ja estiver instalado e pulado.
+#
+#   instalar.ps1            menu pra escolher
+#   instalar.ps1 -Tudo      instala tudo que vem marcado
+#   instalar.ps1 -Lista     so mostra os itens
+
+param([switch]$Tudo, [switch]$Lista)
+
+$ErrorActionPreference = 'Continue'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$RepoUrl = 'https://github.com/anabastos/configfiles'
+
+# ---------- itens ----------
+# Tipo: winget (Id) ou especial (Acao). Padrao: marcado no menu.
+$itens = @(
+  # Desenvolvimento
+  @{ Cat='Dev';       Nome='Git';                        Id='Git.Git';                                Padrao=$true }
+  @{ Cat='Dev';       Nome='VS Code';                    Id='Microsoft.VisualStudioCode';             Padrao=$true }
+  @{ Cat='Dev';       Nome='Visual Studio 2026 Community'; Id='Microsoft.VisualStudio.Community';     Padrao=$true }
+  @{ Cat='Dev';       Nome='.NET 10 SDK';                Id='Microsoft.DotNet.SDK.10';                Padrao=$true }
+  @{ Cat='Dev';       Nome='Node.js LTS';                Id='OpenJS.NodeJS.LTS';                      Padrao=$true }
+  @{ Cat='Dev';       Nome='Bun';                        Id='Oven-sh.Bun';                            Padrao=$true }
+  @{ Cat='Dev';       Nome='Python 3.14';                Id='Python.Python.3.14';                     Padrao=$true }
+  @{ Cat='Dev';       Nome='Rust (rustup)';              Id='Rustlang.Rustup';                        Padrao=$true }
+  @{ Cat='Dev';       Nome='Java (Oracle JRE)';          Id='Oracle.JavaRuntimeEnvironment';          Padrao=$true }
+  @{ Cat='Dev';       Nome='Docker Desktop';             Id='Docker.DockerDesktop';                   Padrao=$true }
+  @{ Cat='Dev';       Nome='Postman';                    Id='Postman.Postman';                        Padrao=$true }
+  @{ Cat='Dev';       Nome='Beekeeper Studio';           Id='beekeeper-studio.beekeeper-studio';      Padrao=$true }
+  @{ Cat='Dev';       Nome='Fonte JetBrainsMono Nerd Font (icones do prompt)'; Id='DEVCOM.JetBrainsMonoNerdFont'; Padrao=$true }
+  @{ Cat='Dev';       Nome='CLIs de IA: Claude Code, Codex, Copilot (npm)'; Acao='ai';                  Padrao=$true }
+  # Internet e comunicacao
+  @{ Cat='Internet';  Nome='Google Chrome';              Id='Google.Chrome';                          Padrao=$true }
+  @{ Cat='Internet';  Nome='Discord';                    Id='Discord.Discord';                        Padrao=$true }
+  @{ Cat='Internet';  Nome='Telegram';                   Id='Telegram.TelegramDesktop';               Padrao=$true }
+  @{ Cat='Internet';  Nome='Zoom';                       Id='Zoom.Zoom';                              Padrao=$true }
+  @{ Cat='Internet';  Nome='Thunderbird';                Id='Mozilla.Thunderbird';                    Padrao=$true }
+  @{ Cat='Internet';  Nome='Tailscale';                  Id='Tailscale.Tailscale';                    Padrao=$true }
+  # Trabalho
+  @{ Cat='Trabalho';  Nome='Notion';                     Id='Notion.Notion';                          Padrao=$true }
+  @{ Cat='Trabalho';  Nome='Notion Calendar';            Id='Notion.NotionCalendar';                  Padrao=$true }
+  @{ Cat='Trabalho';  Nome='Microsoft 365 / Office';     Id='Microsoft.Office';                       Padrao=$true }
+  # Musica e midia
+  @{ Cat='Midia';     Nome='Spotify';                    Id='Spotify.Spotify';                        Padrao=$true }
+  @{ Cat='Midia';     Nome='VLC';                        Id='VideoLAN.VLC';                           Padrao=$true }
+  @{ Cat='Midia';     Nome='OBS Studio';                 Id='OBSProject.OBSStudio';                   Padrao=$true }
+  @{ Cat='Midia';     Nome='Audacity';                   Id='Audacity.Audacity';                      Padrao=$true }
+  @{ Cat='Midia';     Nome='LMMS';                       Id='LMMS.LMMS';                              Padrao=$true }
+  @{ Cat='Midia';     Nome='MuseScore 4';                Id='MuseScore.MuseScore';                    Padrao=$true }
+  @{ Cat='Midia';     Nome='Muse Hub';                   Id='Muse.MuseHub';                           Padrao=$true }
+  # Jogos
+  @{ Cat='Jogos';     Nome='Steam';                      Id='Valve.Steam';                            Padrao=$true }
+  @{ Cat='Jogos';     Nome='osu!lazer';                  Id='ppy.osu';                                Padrao=$true }
+  @{ Cat='Jogos';     Nome='League of Legends (Riot Client)'; Id='RiotGames.LeagueOfLegends.BR';      Padrao=$true }
+  # Utilitarios
+  @{ Cat='Utilit.';   Nome='7-Zip';                      Id='7zip.7zip';                              Padrao=$true }
+  @{ Cat='Utilit.';   Nome='WizTree';                    Id='AntibodySoftware.WizTree';               Padrao=$true }
+  # Especiais
+  @{ Cat='Sistema';   Nome='WSL + Ubuntu';               Acao='wsl';                                  Padrao=$true }
+  @{ Cat='Sistema';   Nome='Configfiles no WSL (roda o install.sh dentro do Ubuntu)'; Acao='dotfiles'; Padrao=$true }
+  @{ Cat='Sistema';   Nome='NAS: mapear as pastas do NAS como unidades (M:, P:, B:)'; Acao='nas';      Padrao=$false }
+)
+
+function Show-Lista {
+  for ($i = 0; $i -lt $itens.Count; $i++) {
+    "{0,3}  {1,-9} {2}" -f ($i + 1), $itens[$i].Cat, $itens[$i].Nome
+  }
+}
+if ($Lista) { Show-Lista; exit 0 }
+
+# ---------- menu ----------
+$sel = @($itens | ForEach-Object { [bool]$_.Padrao })
+
+function Read-Numeros($texto) {
+  $nums = @()
+  foreach ($parte in ($texto -split '[ ,]+' | Where-Object { $_ })) {
+    if ($parte -match '^(\d+)-(\d+)$') { $nums += [int]$Matches[1]..[int]$Matches[2] }
+    elseif ($parte -match '^\d+$') { $nums += [int]$parte }
+  }
+  $nums | Where-Object { $_ -ge 1 -and $_ -le $itens.Count }
+}
+
+if (-not $Tudo) {
+  while ($true) {
+    Clear-Host
+    Write-Host "configfiles - instalador do Windows`n" -ForegroundColor Cyan
+    $catAnterior = ''
+    for ($i = 0; $i -lt $itens.Count; $i++) {
+      if ($itens[$i].Cat -ne $catAnterior) { Write-Host ""; $catAnterior = $itens[$i].Cat }
+      $marca = if ($sel[$i]) { '[x]' } else { '[ ]' }
+      $cor = if ($sel[$i]) { 'Green' } else { 'Gray' }
+      Write-Host ("  {0} {1,3}  {2,-9} {3}" -f $marca, ($i + 1), $itens[$i].Cat, $itens[$i].Nome) -ForegroundColor $cor
+    }
+    Write-Host "`n  Numeros marcam/desmarcam (ex: 3 5 10-14) | nome da categoria (ex: Jogos) | a = todos | n = nenhum"
+    Write-Host "  Enter = instalar | q = sair"
+    $r = Read-Host "  >"
+    if ($r -eq '') { break }
+    switch -Regex ($r) {
+      '^q$' { exit 0 }
+      '^a$' { for ($i = 0; $i -lt $sel.Count; $i++) { $sel[$i] = $true } }
+      '^n$' { for ($i = 0; $i -lt $sel.Count; $i++) { $sel[$i] = $false } }
+      '^[A-Za-z].+' {
+        $idx = @(0..($itens.Count - 1) | Where-Object { $itens[$_].Cat -like "$r*" })
+        $todasMarcadas = -not ($idx | Where-Object { -not $sel[$_] })
+        foreach ($i in $idx) { $sel[$i] = -not $todasMarcadas }
+      }
+      default { foreach ($n in (Read-Numeros $r)) { $sel[$n - 1] = -not $sel[$n - 1] } }
+    }
+  }
+}
+
+$escolhidos = @(for ($i = 0; $i -lt $itens.Count; $i++) { if ($sel[$i]) { $itens[$i] } })
+if (-not $escolhidos.Count) { Write-Host "Nada marcado."; exit 0 }
+
+# ---------- instalacao ----------
+$falhas = @()
+function Update-Path {
+  $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+}
+
+$apps = @($escolhidos | Where-Object { $_.Id })
+if ($apps.Count) {
+  if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+    Write-Host "winget nao encontrado. Abra a Microsoft Store, atualize o 'Instalador de Aplicativo' e rode de novo." -ForegroundColor Red
+    pause; exit 1
+  }
+  foreach ($a in $apps) {
+    Write-Host "`n==> $($a.Nome)" -ForegroundColor Cyan
+    winget install --id $a.Id -e --silent --accept-package-agreements --accept-source-agreements
+    # -1978335189 = ja instalado; -1978335135 = ja instalado (versao mais nova)
+    if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne -1978335189 -and $LASTEXITCODE -ne -1978335135) { $falhas += $a.Nome }
+  }
+}
+
+foreach ($e in ($escolhidos | Where-Object { $_.Acao })) {
+  switch ($e.Acao) {
+
+    'ai' {
+      Write-Host "`n==> CLIs de IA (npm)" -ForegroundColor Cyan
+      Update-Path
+      if (Get-Command npm -ErrorAction SilentlyContinue) {
+        npm install -g @anthropic-ai/claude-code @openai/codex @github/copilot
+        if ($LASTEXITCODE -ne 0) { $falhas += 'CLIs de IA' }
+      } else { $falhas += 'CLIs de IA (marque o Node.js e rode de novo)' }
+    }
+
+    'wsl' {
+      Write-Host "`n==> WSL + Ubuntu" -ForegroundColor Cyan
+      $distros = (wsl.exe -l -q 2>$null) -replace "`0", '' | Where-Object { $_ }
+      if ($distros -match 'Ubuntu') {
+        Write-Host "  Ubuntu ja instalado no WSL. Atualizando o WSL..." -ForegroundColor Green
+        wsl.exe --update
+      } else {
+        wsl.exe --install -d Ubuntu --no-launch
+        if ($LASTEXITCODE -ne 0) { $falhas += 'WSL (rode o INSTALAR.cmd como administrador)' }
+        else {
+          $script:precisaReiniciar = $true
+          Write-Host "  Depois de reiniciar, abra o 'Ubuntu' no menu Iniciar pra criar seu usuario." -ForegroundColor Yellow
+        }
+      }
+    }
+
+    'dotfiles' {
+      Write-Host "`n==> Configfiles no WSL" -ForegroundColor Cyan
+      if ($script:precisaReiniciar) {
+        Write-Host "  O WSL acabou de ser instalado: reinicie, abra o Ubuntu uma vez e rode este instalador de novo so com este item." -ForegroundColor Yellow
+        $falhas += 'Configfiles no WSL (falta reiniciar)'
+      } else {
+        $cmd = "command -v git >/dev/null || { sudo apt-get update && sudo apt-get install -y git; }; " +
+               "if [ -d ~/configfiles/.git ]; then git -C ~/configfiles pull --ff-only; else git clone $RepoUrl ~/configfiles; fi && ~/configfiles/install.sh"
+        wsl.exe -d Ubuntu -- bash -lc $cmd
+        if ($LASTEXITCODE -ne 0) { $falhas += 'Configfiles no WSL (veja a mensagem acima)' }
+        Write-Host "`n  Dica: no Windows Terminal, use a fonte 'JetBrainsMono Nerd Font' no perfil do Ubuntu" -ForegroundColor Yellow
+        Write-Host "  (Configuracoes > Ubuntu > Aparencia > Tipo de fonte) pros icones do prompt aparecerem." -ForegroundColor Yellow
+      }
+    }
+
+    'nas' {
+      Write-Host "`n==> NAS" -ForegroundColor Cyan
+      $nasHost = Read-Host "  Endereco do NAS (IP da rede, nome na rede ou nome no Tailscale)"
+      if (-not $nasHost) { $falhas += 'NAS (sem endereco)'; break }
+      $nasUser = Read-Host "  Usuario do NAS [$env:USERNAME]"
+      if (-not $nasUser) { $nasUser = $env:USERNAME }
+      $mapa = [ordered]@{ 'sharedmusic' = 'M'; 'projects' = 'P'; 'backup' = 'B' }
+      Write-Host "  Pastas: $(($mapa.GetEnumerator() | ForEach-Object { "$($_.Key) -> $($_.Value):" }) -join ', ')"
+      if ((Read-Host "  Usar essas letras? [S/n]") -match '^[nN]') {
+        foreach ($k in @($mapa.Keys)) {
+          $l = Read-Host "  Letra pra '$k' (vazio = nao mapear)"
+          $mapa[$k] = $l.TrimEnd(':').ToUpper()
+        }
+      }
+      # Guarda a senha no Gerenciador de Credenciais do Windows (o cmdkey pergunta a senha)
+      Write-Host "  Digite a senha do NAS (fica no Gerenciador de Credenciais do Windows):"
+      cmdkey /add:$nasHost /user:$nasUser /pass
+      foreach ($k in $mapa.Keys) {
+        $letra = $mapa[$k]
+        if (-not $letra) { continue }
+        if (Get-PSDrive -Name $letra -ErrorAction SilentlyContinue) {
+          Write-Host "  ${letra}: ja esta em uso, pulando $k" -ForegroundColor Yellow; continue
+        }
+        net use "${letra}:" "\\$nasHost\$k" /persistent:yes
+        if ($LASTEXITCODE -eq 0) { Write-Host "  $k -> ${letra}:" -ForegroundColor Green } else { $falhas += "NAS: $k" }
+      }
+    }
+  }
+}
+
+Write-Host "`n========================================"
+if ($falhas.Count) {
+  Write-Host "Nao instalaram (rode de novo ou instale pelo site):" -ForegroundColor Yellow
+  $falhas | ForEach-Object { Write-Host "  - $_" }
+} else {
+  Write-Host "Tudo instalado." -ForegroundColor Green
+}
+if ($script:precisaReiniciar) { Write-Host "`nReinicie o computador pra terminar de instalar o WSL." -ForegroundColor Yellow }
