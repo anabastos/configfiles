@@ -18,27 +18,39 @@ YES=0
 # Versões fixadas (atualize aqui)
 NVM_VERSION="v0.40.6"
 
-# ---------- saída ----------
-if [ -t 1 ]; then
-	B=$'\e[1m'; DIM=$'\e[2m'; RED=$'\e[31m'; GRN=$'\e[32m'; YLW=$'\e[33m'; CYN=$'\e[36m'; R=$'\e[0m'
+# ---------- saída (cores do tema Starship: rosa, verde neon, turquesa) ----------
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+	if [[ ${COLORTERM:-} == *truecolor* || ${COLORTERM:-} == *24bit* || ${TERM_PROGRAM:-} =~ ^(iTerm.app|vscode|WezTerm)$ || -n ${WT_SESSION:-} ]]; then
+		fg() { printf '\e[38;2;%s;%s;%sm' "$1" "$2" "$3"; }; bg() { printf '\e[48;2;%s;%s;%sm' "$1" "$2" "$3"; }
+	else # terminal com 256 cores: usa o tom mais próximo
+		fg() { printf '\e[38;5;%sm' "$4"; }; bg() { printf '\e[48;5;%sm' "$4"; }
+	fi
+	B=$'\e[1m'; DIM=$'\e[2m'; R=$'\e[0m'
+	PINK=$(fg 205 75 135 169);  NEON=$(fg 57 255 20 46);   TEAL=$(fg 64 196 200 44)
+	LILAC=$(fg 190 170 255 147); YLW=$(fg 255 214 102 221); GREY=$(fg 135 140 160 103)
+	RED=$(fg 255 95 87 203);    BLK=$(fg 0 0 0 16);         WHT=$(fg 232 232 238 255)
+	BGNEON=$(bg 57 255 20 46);  BGPATH=$(bg 66 72 93 60);   BGTEAL=$(bg 6 150 154 30); BGSEL=$(bg 45 47 62 236)
+	CUR_HIDE=$'\e[?25l'; CUR_SHOW=$'\e[?25h'
 else
-	B=''; DIM=''; RED=''; GRN=''; YLW=''; CYN=''; R=''
+	B=''; DIM=''; R=''; PINK=''; NEON=''; TEAL=''; LILAC=''; YLW=''; GREY=''; RED=''; BLK=''; WHT=''
+	BGNEON=''; BGPATH=''; BGTEAL=''; BGSEL=''; CUR_HIDE=''; CUR_SHOW=''
 fi
-step() { printf '\n%s==> %s%s\n' "$CYN$B" "$*" "$R"; }
-ok()   { printf '%s  ✓ %s%s\n' "$GRN" "$*" "$R"; }
-warn() { printf '%s  ! %s%s\n' "$YLW" "$*" "$R"; }
-err()  { printf '%s  ✗ %s%s\n' "$RED" "$*" "$R" >&2; }
+GRN="$NEON"; CYN="$PINK"
+step() { printf '\n  %s★%s %s%s%s %s⋆✮%s\n' "$PINK" "$R" "$PINK$B" "$*" "$R" "$YLW" "$R"; }
+ok()   { printf '    %s✦%s %s\n' "$NEON" "$R" "$*"; }
+warn() { printf '    %s✧ %s%s\n' "$YLW" "$*" "$R"; }
+err()  { printf '    %s✗ %s%s\n' "$RED" "$*" "$R" >&2; }
 FALHAS=()
 falhou() { err "$1"; FALHAS+=("$1"); }
 
 # run comando args...  → executa (ou só mostra no --dry-run)
 run() {
-	if [ "$DRY" = 1 ]; then printf '%s  $ %s%s\n' "$DIM" "$*" "$R"; return 0; fi
+	if [ "$DRY" = 1 ]; then printf '    %s$%s %s%s%s\n' "$PINK" "$R" "$GREY" "$*" "$R"; return 0; fi
 	"$@"
 }
 # run_sh 'pipeline | com | pipes'
 run_sh() {
-	if [ "$DRY" = 1 ]; then printf '%s  $ %s%s\n' "$DIM" "$1" "$R"; return 0; fi
+	if [ "$DRY" = 1 ]; then printf '    %s$%s %s%s%s\n' "$PINK" "$R" "$GREY" "$1" "$R"; return 0; fi
 	bash -c "set -o pipefail; $1"
 }
 has() { command -v "$1" >/dev/null 2>&1; }
@@ -133,21 +145,24 @@ load_nvm() {
 }
 
 # ================= ITENS =================
-# id|descrição|sistemas|marcado por padrão
+# id|descrição|sistemas|marcado por padrão|categoria
 ITENS=(
-	"dotfiles|Dotfiles: liga bashrc, gitconfig, vimrc etc. (faz backup dos atuais)|macos linux wsl|1"
-	"base|Ferramentas de terminal: git, curl, vim, neovim, ripgrep, fzf, jq, tree, htop…|macos linux wsl|1"
-	"prompt|Prompt Starship + fonte JetBrainsMono Nerd Font (ícones do tema)|macos linux wsl|1"
-	"node|Node.js LTS via nvm ${NVM_VERSION} + pnpm + bun|macos linux wsl|1"
-	"ai|Claude Code (instalador oficial) + Codex e Copilot (precisam do Node)|macos linux wsl|1"
-	"python|Python 3 + pipx + uv|macos linux wsl|1"
-	"go|Go (última versão oficial)|macos linux wsl|0"
-	"rust|Rust via rustup|macos linux wsl|1"
-	"clojure|Java (Temurin/OpenJDK) + Clojure CLI + Leiningen|macos linux wsl|1"
-	"emacs|Emacs + Spacemacs|macos linux wsl|0"
-	"macapps|Apps do Mac pelo Brewfile (Chrome, VS Code, Docker, Spotify…)|macos|0"
-	"nas|NAS de casa (Portello Labs): monta as pastas compartilhadas + comando \`nas\`|macos linux wsl|0"
-	"tailscale|Tailscale (acesso ao NAS fora de casa)|macos linux|0"
+	"dotfiles|Dotfiles: liga bashrc, gitconfig, vimrc etc. (faz backup dos atuais)|macos linux wsl|1|terminal"
+	"base|Ferramentas de terminal: git, curl, vim, neovim, ripgrep, fzf, jq, tree, htop…|macos linux wsl|1|terminal"
+	"prompt|Prompt Starship + fonte JetBrainsMono Nerd Font (ícones do tema)|macos linux wsl|1|terminal"
+	"node|Node.js LTS via nvm ${NVM_VERSION} + pnpm + bun|macos linux wsl|1|linguagens"
+	"ai|Claude Code (instalador oficial) + Codex e Copilot (precisam do Node)|macos linux wsl|1|linguagens"
+	"python|Python 3 + pipx + uv|macos linux wsl|1|linguagens"
+	"go|Go (última versão oficial)|macos linux wsl|0|linguagens"
+	"rust|Rust via rustup|macos linux wsl|1|linguagens"
+	"clojure|Java (Temurin/OpenJDK) + Clojure CLI + Leiningen|macos linux wsl|1|linguagens"
+	"emacs|Emacs + Spacemacs|macos linux wsl|0|editores"
+	"macapps|Apps do Mac pelo Brewfile (Claude, Dia, Chrome, VS Code, Discord, Steam, Notion…)|macos|1|apps"
+	"apps|Apps pelo Flatpak (Chrome, VS Code, Discord, Spotify, OBS, Steam…) + Docker|linux|1|apps"
+	"musica|Música e DJ: Ableton Live Suite, rekordbox e SoulseekQt|macos|1|música"
+	"hardware|Detecta a placa de vídeo e instala/confere o driver|macos linux wsl|1|sistema"
+	"nas|NAS de casa (Portello Labs): monta as pastas compartilhadas + comando \`nas\`|macos linux wsl|0|casa"
+	"tailscale|Tailscale (acesso ao NAS fora de casa)|macos linux|0|casa"
 )
 item_field() { local IFS='|'; read -r -a f <<<"$1"; echo "${f[$2]}"; }
 item_ok_here() { [[ " $(item_field "$1" 2) " == *" $OS "* ]]; }
@@ -399,6 +414,129 @@ do_emacs() {
 	fi
 }
 
+# ---------- Flatpak (Linux) ----------
+FLATPAK_PRONTO=0
+flatpak_setup() {
+	[ "$FLATPAK_PRONTO" = 1 ] && return 0
+	has flatpak || pkg_install flatpak
+	run sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || { falhou "Flathub"; return 1; }
+	FLATPAK_PRONTO=1
+}
+flatpak_install() { # flatpak_install id "Nome" …
+	flatpak_setup || return
+	local falta=() nomes=() ja=()
+	while [ $# -ge 2 ]; do
+		if [ "$DRY" = 0 ] && flatpak info "$1" >/dev/null 2>&1; then ja+=("$2"); else falta+=("$1"); nomes+=("$2"); fi
+		shift 2
+	done
+	[ ${#ja[@]} -gt 0 ] && ok "já instalados: ${ja[*]}"
+	[ ${#falta[@]} -eq 0 ] && return 0
+	ok "instalando: ${nomes[*]}"
+	run sudo flatpak install -y --noninteractive flathub "${falta[@]}" || falhou "flatpak: ${nomes[*]}"
+}
+
+do_apps() {
+	step "Apps (Flatpak)"
+	flatpak_install \
+		com.google.Chrome "Chrome" com.visualstudio.code "VS Code" \
+		com.discordapp.Discord "Discord" org.telegram.desktop "Telegram" com.slack.Slack "Slack" \
+		us.zoom.Zoom "Zoom" org.mozilla.Thunderbird "Thunderbird" \
+		com.spotify.Client "Spotify" com.mastermindzh.tidal-hifi "TIDAL Hi-Fi (não oficial)" \
+		com.obsproject.Studio "OBS" org.videolan.VLC "VLC" org.audacityteam.Audacity "Audacity" \
+		io.lmms.LMMS "LMMS" org.musescore.MuseScore "MuseScore" \
+		com.valvesoftware.Steam "Steam" sh.ppy.osu "osu!lazer" com.stremio.Stremio "Stremio" \
+		com.getpostman.Postman "Postman" io.beekeeperstudio.Studio "Beekeeper Studio" rest.insomnia.Insomnia "Insomnia" \
+		org.keepassxc.KeePassXC "KeePassXC" org.gimp.GIMP "GIMP" com.transmissionbt.Transmission "Transmission"
+
+	step "Docker"
+	if has docker; then ok "já instalado"
+	else
+		case "$PM" in
+			apt) pkg_install docker.io docker-compose-v2 ;;
+			dnf) pkg_install moby-engine docker-compose ;;
+			pacman) pkg_install docker docker-compose ;;
+		esac
+		run sudo systemctl enable --now docker 2>/dev/null || true
+	fi
+	if [ "$DRY" = 0 ] && ! id -nG | grep -qw docker; then run sudo usermod -aG docker "$USER" && ok "você entrou no grupo docker (vale a partir do próximo login)"; fi
+
+	warn "sem versão pra Linux: Claude (app), Dia, Notion e Office (use no navegador), Roblox, Visual Studio, League of Legends e Muse Hub"
+}
+
+do_musica() {
+	step "Música e DJ"
+	case "$OS" in
+		macos)
+			# o cask baixa o app; a licença do Ableton vem do login na sua conta
+			pkg_install ableton-live-suite rekordbox soulseek
+			ok "M-Track e Pioneer DDJ não precisam de driver no Mac"
+			;;
+	esac
+}
+
+do_hardware() {
+	step "Hardware"
+	case "$OS" in
+		macos)
+			system_profiler SPDisplaysDataType 2>/dev/null | sed -n 's/^ *Chipset Model: /placa de vídeo: /p' | while read -r l; do ok "$l"; done
+			ok "no Mac os drivers vêm com o sistema"
+			local pend; pend="$(softwareupdate -l 2>&1 | grep -E '^\s*\* ' || true)"
+			if [ -n "$pend" ]; then warn "atualizações do macOS pendentes (inclui drivers):"; printf '      %s\n' "$pend"; warn "rode: sudo softwareupdate -ia"
+			else ok "macOS em dia"; fi
+			;;
+		wsl)
+			ok "no WSL a placa de vídeo é a do Windows: o instalador do Windows (item Hardware) confere os drivers"
+			has nvidia-smi && ok "NVIDIA visível no WSL: $(nvidia-smi --query-gpu=name,driver_version --format=csv,noheader 2>/dev/null)"
+			;;
+		linux)
+			has lspci || pkg_install pciutils
+			local gpus; gpus="$(lspci -nnk 2>/dev/null | grep -EA3 'VGA|3D controller|Display controller')"
+			if [ -z "$gpus" ] && [ "$DRY" = 0 ]; then warn "não achei placa de vídeo pelo lspci"; return; fi
+			printf '%s\n' "$gpus" | grep -E 'VGA|3D|Display' | sed 's/^[0-9a-f:.]* //' | while read -r l; do ok "placa de vídeo: $l"; done
+			printf '%s\n' "$gpus" | grep 'Kernel driver in use' | sed 's/^\s*//' | while read -r l; do ok "$l"; done
+
+			if grep -qi nvidia <<<"$gpus"; then
+				if has nvidia-smi && nvidia-smi >/dev/null 2>&1; then
+					ok "driver NVIDIA ativo: $(nvidia-smi --query-gpu=driver_version --format=csv,noheader)"
+				elif ask_yn "Placa NVIDIA sem o driver oficial. Instalar o driver recomendado?" s; then
+					case "$PM" in
+						apt)
+							pkg_install ubuntu-drivers-common
+							run sudo ubuntu-drivers install || falhou "driver NVIDIA (ubuntu-drivers)" ;;
+						dnf)
+							run_sh 'sudo dnf install -y https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm' \
+								&& pkg_install akmod-nvidia xorg-x11-drv-nvidia-cuda || falhou "driver NVIDIA (RPM Fusion)" ;;
+						pacman) pkg_install nvidia-open nvidia-utils ;;
+					esac
+					warn "reinicie o computador pro driver NVIDIA carregar"
+				fi
+			fi
+			if grep -qiE 'AMD|ATI|Radeon' <<<"$gpus"; then
+				ok "AMD usa o driver amdgpu do próprio kernel; instalando Mesa/Vulkan atualizados"
+				case "$PM" in
+					apt) pkg_install mesa-vulkan-drivers mesa-utils ;;
+					dnf) pkg_install mesa-vulkan-drivers mesa-dri-drivers ;;
+					pacman) pkg_install mesa vulkan-radeon ;;
+				esac
+			fi
+			if grep -qi 'Intel' <<<"$gpus"; then
+				ok "Intel usa o driver do próprio kernel; instalando Mesa/Vulkan atualizados"
+				case "$PM" in
+					apt) pkg_install mesa-vulkan-drivers intel-media-va-driver ;;
+					dnf) pkg_install mesa-vulkan-drivers intel-media-driver ;;
+					pacman) pkg_install mesa vulkan-intel intel-media-driver ;;
+				esac
+			fi
+			# firmware da placa-mãe, SSD etc.
+			if has fwupdmgr; then
+				run fwupdmgr refresh --force >/dev/null 2>&1 || true
+				if [ "$DRY" = 0 ] && fwupdmgr get-updates >/dev/null 2>&1; then warn "tem atualização de firmware: rode fwupdmgr update"
+				else ok "firmware em dia (fwupd)"; fi
+			fi
+			;;
+	esac
+}
+
 do_macapps() {
 	step "Apps do Mac (setup/Brewfile)"
 	ensure_brew
@@ -483,38 +621,58 @@ list_items() {
 	local i
 	for i in "${ITENS[@]}"; do
 		item_ok_here "$i" || continue
-		printf '  %-10s %s\n' "$(item_field "$i" 0)" "$(item_field "$i" 1)"
+		printf '  %s%s%s %s%-10s%s %s%s%s\n' "$([ "$(item_field "$i" 3)" = 1 ] && echo "$NEON★" || echo "$GREY☆")" "" "$R" \
+			"$TEAL$B" "$(item_field "$i" 0)" "$R" "$LILAC" "$(item_field "$i" 1)" "$R"
 	done
 }
 
 SEL=()
+banner() {
+	printf '\n   %s★ ⋆✮%s %s%sconfigfiles%s %s✮⋆ ★%s\n' "$PINK" "$R" "$WHT" "$B" "$R" "$PINK" "$R"
+	printf '   %s%s ☣%s %s%s%s %s %s%s%s %s %s\n\n' "$BGNEON$BLK$B" "" "${USER:-ana} " "$R" \
+		"$BGPATH$WHT" " ~/configfiles " "$R" "$BGTEAL$WHT" " $OS " "$R" "$YLW" "✮⋆$R"
+}
 menu() {
-	local ids=() descs=() i n
+	local ids=() descs=() cats=() i n cur=0 key rest last
 	for i in "${ITENS[@]}"; do
 		item_ok_here "$i" || continue
-		ids+=("$(item_field "$i" 0)"); descs+=("$(item_field "$i" 1)"); SEL+=("$(item_field "$i" 3)")
+		ids+=("$(item_field "$i" 0)"); descs+=("$(item_field "$i" 1)"); SEL+=("$(item_field "$i" 3)"); cats+=("$(item_field "$i" 4)")
 	done
+	trap 'printf "%s" "$CUR_SHOW"' EXIT
+	printf '%s' "$CUR_HIDE"
 	while true; do
-		clear 2>/dev/null || true
-		printf '%sconfigfiles%s · sistema: %s%s%s\n\n' "$B" "$R" "$B" "$OS" "$R"
+		printf '\e[H\e[2J'
+		banner
+		last=''
 		for n in "${!ids[@]}"; do
-			if [ "${SEL[$n]}" = 1 ]; then printf '  %s[x]%s' "$GRN" "$R"; else printf '  [ ]'; fi
-			printf ' %2d  %-10s %s%s%s\n' $((n + 1)) "${ids[$n]}" "$DIM" "${descs[$n]}" "$R"
+			if [ "${cats[$n]}" != "$last" ]; then
+				printf '   %s⋆ %s ⋆%s\n' "$YLW" "${cats[$n]}" "$R"; last="${cats[$n]}"
+			fi
+			local line='' rowbg=''
+			[ "$n" = "$cur" ] && rowbg="$BGSEL"
+			if [ "$n" = "$cur" ]; then line+="$rowbg$PINK$B ❯ $R"; else line+="   "; fi
+			if [ "${SEL[$n]}" = 1 ]; then line+="$rowbg$NEON★ $R"; else line+="$rowbg$GREY☆ $R"; fi
+			line+="$rowbg$TEAL$B$(printf '%-10s' "${ids[$n]}")$R"
+			if [ "${SEL[$n]}" = 1 ]; then line+="$rowbg$LILAC ${descs[$n]} $R"; else line+="$rowbg$GREY ${descs[$n]} $R"; fi
+			printf '%s\n' "$line"
 		done
-		printf '\n  Números (ex: 3 5 7) marcam/desmarcam · %sa%s todos · %sn%s nenhum · %sEnter%s instala · %sq%s sai\n' "$B" "$R" "$B" "$R" "$B" "$R" "$B" "$R"
-		read -r -p "  > " ans
-		case "$ans" in
-			"") break ;;
-			q|Q) exit 0 ;;
-			a|A) for n in "${!SEL[@]}"; do SEL[$n]=1; done ;;
-			n|N) for n in "${!SEL[@]}"; do SEL[$n]=0; done ;;
-			*) for n in $ans; do
-					if [[ $n =~ ^[0-9]+$ ]] && (( n >= 1 && n <= ${#ids[@]} )); then
-						SEL[n-1]=$(( 1 - SEL[n-1] ))
-					fi
-				done ;;
+		printf '\n   %s↑↓%s %smover%s  %sespaço%s %smarcar%s  %sa%s %stodos%s  %sn%s %snenhum%s  %senter%s %sinstalar%s  %sq%s %ssair%s\n' \
+			"$PINK$B" "$R" "$GREY" "$R" "$PINK$B" "$R" "$GREY" "$R" "$PINK$B" "$R" "$GREY" "$R" \
+			"$PINK$B" "$R" "$GREY" "$R" "$NEON$B" "$R" "$GREY" "$R" "$PINK$B" "$R" "$GREY" "$R"
+		IFS= read -rsn1 key || break
+		if [ "$key" = $'\e' ]; then IFS= read -rsn2 -t 1 rest || true; key+="$rest"; fi
+		case "$key" in
+			$'\e[A'|k) cur=$(( (cur - 1 + ${#ids[@]}) % ${#ids[@]} )) ;;
+			$'\e[B'|j) cur=$(( (cur + 1) % ${#ids[@]} )) ;;
+			' '|x) SEL[cur]=$(( 1 - SEL[cur] )) ;;
+			'') break ;;
+			a|A) for n in "${!SEL[@]}"; do SEL[n]=1; done ;;
+			n|N) for n in "${!SEL[@]}"; do SEL[n]=0; done ;;
+			q|Q) printf '%s\n' "$CUR_SHOW"; exit 0 ;;
+			[1-9]) (( key <= ${#ids[@]} )) && { cur=$((key - 1)); SEL[cur]=$(( 1 - SEL[cur] )); } ;;
 		esac
 	done
+	printf '%s' "$CUR_SHOW"
 	CHOSEN=()
 	for n in "${!ids[@]}"; do [ "${SEL[$n]}" = 1 ] && CHOSEN+=("${ids[$n]}"); done
 }
@@ -547,7 +705,7 @@ case "$MODE" in
 esac
 
 [ ${#CHOSEN[@]} -eq 0 ] && { warn "nada marcado"; exit 0; }
-printf '\n%sVou instalar:%s %s%s\n' "$B" "$R" "${CHOSEN[*]}" "$([ "$DRY" = 1 ] && echo '  (dry-run)')"
+printf '\n   %s★ vou instalar%s %s%s%s%s\n' "$PINK$B" "$R" "$TEAL" "${CHOSEN[*]}" "$R" "$([ "$DRY" = 1 ] && printf '  %s(só mostrando, dry-run)%s' "$YLW" "$R")"
 
 # Pede a senha do sudo uma vez no começo (não precisa no Mac se só tiver brew)
 if [ "$DRY" = 0 ] && [ "$OS" != macos ] && [[ " ${CHOSEN[*]} " != " dotfiles " ]]; then
@@ -558,10 +716,14 @@ for c in "${CHOSEN[@]}"; do "do_$c"; done
 
 echo
 if [ ${#FALHAS[@]} -gt 0 ]; then
-	printf '%sNão deu certo:%s\n' "$YLW$B" "$R"
-	printf '  - %s\n' "${FALHAS[@]}"
-	echo "  Rode de novo depois de resolver; o que já foi instalado é pulado."
+	printf '   %s╭─ ✧ quase lá ✧ ─────────────────────────────╮%s\n' "$YLW" "$R"
+	for f in "${FALHAS[@]}"; do printf '   %s│%s %s✗%s %s\n' "$YLW" "$R" "$RED" "$R" "$f"; done
+	printf '   %s│%s %srode de novo depois de resolver: o que já foi instalado é pulado%s\n' "$YLW" "$R" "$GREY" "$R"
+	printf '   %s╰─────────────────────────────────────────────╯%s\n' "$YLW" "$R"
 	exit 1
 else
-	printf '%sPronto!%s Abra um terminal novo (ou rode: exec bash -l).\n' "$GRN$B" "$R"
+	printf '   %s╭─────────────────────────────────────────────╮%s\n' "$PINK" "$R"
+	printf '   %s│%s  %s★ ⋆✮ pronto! ✮⋆ ★%s\n' "$PINK" "$R" "$NEON$B" "$R"
+	printf '   %s│%s  %sabra um terminal novo (ou rode: exec bash -l)%s\n' "$PINK" "$R" "$LILAC" "$R"
+	printf '   %s╰─────────────────────────────────────────────╯%s\n' "$PINK" "$R"
 fi

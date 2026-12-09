@@ -27,6 +27,7 @@ $itens = @(
   @{ Cat='Dev';       Nome='uv (gerenciador de Python)'; Id='astral-sh.uv';                           Padrao=$true }
   @{ Cat='Dev';       Nome='Rust (rustup)';              Id='Rustlang.Rustup';                        Padrao=$true }
   @{ Cat='Dev';       Nome='Java (Oracle JRE)';          Id='Oracle.JavaRuntimeEnvironment';          Padrao=$true }
+  @{ Cat='Dev';       Nome='Google Cloud SDK (gcloud)';  Id='Google.CloudSDK';                        Padrao=$true }
   @{ Cat='Dev';       Nome='Docker Desktop';             Id='Docker.DockerDesktop';                   Padrao=$true }
   @{ Cat='Dev';       Nome='Postman';                    Id='Postman.Postman';                        Padrao=$true }
   @{ Cat='Dev';       Nome='Beekeeper Studio';           Id='beekeeper-studio.beekeeper-studio';      Padrao=$true }
@@ -46,6 +47,11 @@ $itens = @(
   @{ Cat='Trabalho';  Nome='Notion';                     Id='Notion.Notion';                          Padrao=$true }
   @{ Cat='Trabalho';  Nome='Notion Calendar';            Id='Notion.NotionCalendar';                  Padrao=$true }
   @{ Cat='Trabalho';  Nome='Microsoft 365 / Office';     Id='Microsoft.Office';                       Padrao=$true }
+  # Musica e DJ
+  @{ Cat='Musica';    Nome='Ableton Live 12 Suite (abre sua conta Ableton pra baixar)'; Acao='ableton'; Padrao=$true }
+  @{ Cat='Musica';    Nome='rekordbox';                  Id='AlphaTheta.rekordbox';                   Padrao=$true }
+  @{ Cat='Musica';    Nome='SoulseekQt';                 Id='Soulseek.SoulseekQt';                    Padrao=$true }
+  @{ Cat='Musica';    Nome='Driver M-Audio M-Track Solo/Duo (ASIO)'; Acao='mtrack';                  Padrao=$true }
   # Musica e midia
   @{ Cat='Midia';     Nome='TIDAL';                      Id='TIDALMusicAS.TIDAL';                     Padrao=$true }
   @{ Cat='Midia';     Nome='Spotify';                    Id='Spotify.Spotify';                        Padrao=$true }
@@ -57,12 +63,15 @@ $itens = @(
   @{ Cat='Midia';     Nome='Muse Hub';                   Id='Muse.MuseHub';                           Padrao=$true }
   # Jogos
   @{ Cat='Jogos';     Nome='Steam';                      Id='Valve.Steam';                            Padrao=$true }
+  @{ Cat='Jogos';     Nome='Roblox';                     Id='Roblox.Roblox';                          Padrao=$true }
+  @{ Cat='Jogos';     Nome='Roblox Studio';              Id='Roblox.RobloxStudio';                    Padrao=$true }
   @{ Cat='Jogos';     Nome='osu!lazer';                  Id='ppy.osu';                                Padrao=$true }
   @{ Cat='Jogos';     Nome='League of Legends (Riot Client)'; Id='RiotGames.LeagueOfLegends.BR';      Padrao=$true }
   # Utilitarios
   @{ Cat='Utilit.';   Nome='7-Zip';                      Id='7zip.7zip';                              Padrao=$true }
   @{ Cat='Utilit.';   Nome='WizTree';                    Id='AntibodySoftware.WizTree';               Padrao=$true }
   # Especiais
+  @{ Cat='Sistema';   Nome='Hardware: detecta placa de video e confere drivers'; Acao='hardware';    Padrao=$true }
   @{ Cat='Sistema';   Nome='WSL + Ubuntu';               Acao='wsl';                                  Padrao=$true }
   @{ Cat='Sistema';   Nome='Configfiles no WSL (roda o install.sh dentro do Ubuntu)'; Acao='dotfiles'; Padrao=$true }
   @{ Cat='Sistema';   Nome='NAS: mapear as pastas do NAS como unidades (M:, P:, B:)'; Acao='nas';      Padrao=$false }
@@ -95,30 +104,76 @@ if ($Somente) {
   $desconhecidos = $quero | Where-Object { $q = $_; -not ($itens | Where-Object { $_.Id -eq $q -or $_.Acao -eq $q }) }
   if ($desconhecidos) { Write-Host "Ignorando itens desconhecidos: $($desconhecidos -join ', ')" -ForegroundColor Yellow }
 } elseif (-not $Tudo) {
+  # Menu com setas: rosa no seletor, estrela verde nos marcados, nome em ciano, categoria em amarelo
+  $cur = 0
+  $temTecla = $true
+  try { [void][Console]::KeyAvailable } catch { $temTecla = $false }
   while ($true) {
     Clear-Host
-    Write-Host "configfiles - instalador do Windows`n" -ForegroundColor Cyan
+    Write-Host ""
+    Write-Host "   * .* " -ForegroundColor Magenta -NoNewline
+    Write-Host "configfiles" -ForegroundColor White -NoNewline
+    Write-Host " *. *" -ForegroundColor Magenta
+    Write-Host "   " -NoNewline
+    Write-Host " ana " -ForegroundColor Black -BackgroundColor Green -NoNewline
+    Write-Host " windows " -ForegroundColor White -BackgroundColor DarkCyan -NoNewline
+    Write-Host " *." -ForegroundColor Yellow
     $catAnterior = ''
     for ($i = 0; $i -lt $itens.Count; $i++) {
-      if ($itens[$i].Cat -ne $catAnterior) { Write-Host ""; $catAnterior = $itens[$i].Cat }
-      $marca = if ($sel[$i]) { '[x]' } else { '[ ]' }
-      $cor = if ($sel[$i]) { 'Green' } else { 'Gray' }
-      Write-Host ("  {0} {1,3}  {2,-9} {3}" -f $marca, ($i + 1), $itens[$i].Cat, $itens[$i].Nome) -ForegroundColor $cor
-    }
-    Write-Host "`n  Numeros marcam/desmarcam (ex: 3 5 10-14) | nome da categoria (ex: Jogos) | a = todos | n = nenhum"
-    Write-Host "  Enter = instalar | q = sair"
-    $r = Read-Host "  >"
-    if ($r -eq '') { break }
-    switch -Regex ($r) {
-      '^q$' { exit 0 }
-      '^a$' { for ($i = 0; $i -lt $sel.Count; $i++) { $sel[$i] = $true } }
-      '^n$' { for ($i = 0; $i -lt $sel.Count; $i++) { $sel[$i] = $false } }
-      '^[A-Za-z].+' {
-        $idx = @(0..($itens.Count - 1) | Where-Object { $itens[$_].Cat -like "$r*" })
-        $todasMarcadas = -not ($idx | Where-Object { -not $sel[$_] })
-        foreach ($i in $idx) { $sel[$i] = -not $todasMarcadas }
+      if ($itens[$i].Cat -ne $catAnterior) {
+        Write-Host ""
+        Write-Host ("   * {0} *" -f $itens[$i].Cat) -ForegroundColor Yellow
+        $catAnterior = $itens[$i].Cat
       }
-      default { foreach ($n in (Read-Numeros $r)) { $sel[$n - 1] = -not $sel[$n - 1] } }
+      # so a linha do cursor ganha fundo (alguns terminais nao informam a cor de fundo padrao)
+      $bg = if ($i -eq $cur) { @{ BackgroundColor = 'DarkGray' } } else { @{} }
+      if ($i -eq $cur) { Write-Host " > " -ForegroundColor Magenta @bg -NoNewline } else { Write-Host "   " -NoNewline }
+      if ($sel[$i]) { Write-Host ([char]0x2605 + " ") -ForegroundColor Green @bg -NoNewline }
+      else { Write-Host ([char]0x2606 + " ") -ForegroundColor DarkGray @bg -NoNewline }
+      $corNome = if ($sel[$i]) { 'Cyan' } else { 'Gray' }
+      Write-Host ("{0,3} {1}" -f ($i + 1), $itens[$i].Nome) -ForegroundColor $corNome @bg
+    }
+    Write-Host ""
+    if ($temTecla) {
+      Write-Host "   setas" -ForegroundColor Magenta -NoNewline; Write-Host " mover  " -ForegroundColor DarkGray -NoNewline
+      Write-Host "espaco" -ForegroundColor Magenta -NoNewline; Write-Host " marcar  " -ForegroundColor DarkGray -NoNewline
+      Write-Host "a" -ForegroundColor Magenta -NoNewline; Write-Host " todos  " -ForegroundColor DarkGray -NoNewline
+      Write-Host "n" -ForegroundColor Magenta -NoNewline; Write-Host " nenhum  " -ForegroundColor DarkGray -NoNewline
+      Write-Host "c" -ForegroundColor Magenta -NoNewline; Write-Host " categoria  " -ForegroundColor DarkGray -NoNewline
+      Write-Host "enter" -ForegroundColor Green -NoNewline; Write-Host " instalar  " -ForegroundColor DarkGray -NoNewline
+      Write-Host "q" -ForegroundColor Magenta -NoNewline; Write-Host " sair" -ForegroundColor DarkGray
+      $k = [Console]::ReadKey($true)
+      switch ($k.Key) {
+        'UpArrow'   { $cur = ($cur - 1 + $itens.Count) % $itens.Count }
+        'DownArrow' { $cur = ($cur + 1) % $itens.Count }
+        'Spacebar'  { $sel[$cur] = -not $sel[$cur] }
+        'Enter'     { break }
+        'A'         { for ($i = 0; $i -lt $sel.Count; $i++) { $sel[$i] = $true } }
+        'N'         { for ($i = 0; $i -lt $sel.Count; $i++) { $sel[$i] = $false } }
+        'C'         {
+          $idx = @(0..($itens.Count - 1) | Where-Object { $itens[$_].Cat -eq $itens[$cur].Cat })
+          $todas = -not ($idx | Where-Object { -not $sel[$_] })
+          foreach ($i in $idx) { $sel[$i] = -not $todas }
+        }
+        'Q'         { exit 0 }
+      }
+      if ($k.Key -eq 'Enter') { break }
+    } else {
+      # Console sem teclas (ex.: saida redirecionada): numeros como antes
+      Write-Host "   Numeros marcam/desmarcam (ex: 3 5 10-14) | nome da categoria | a | n | Enter instala | q sai" -ForegroundColor DarkGray
+      $r = Read-Host "   >"
+      if ($r -eq '') { break }
+      switch -Regex ($r) {
+        '^q$' { exit 0 }
+        '^a$' { for ($i = 0; $i -lt $sel.Count; $i++) { $sel[$i] = $true } }
+        '^n$' { for ($i = 0; $i -lt $sel.Count; $i++) { $sel[$i] = $false } }
+        '^[A-Za-z].+' {
+          $idx = @(0..($itens.Count - 1) | Where-Object { $itens[$_].Cat -like "$r*" })
+          $todas = -not ($idx | Where-Object { -not $sel[$_] })
+          foreach ($i in $idx) { $sel[$i] = -not $todas }
+        }
+        default { foreach ($n in (Read-Numeros $r)) { $sel[$n - 1] = -not $sel[$n - 1] } }
+      }
     }
   }
 }
@@ -139,11 +194,11 @@ if ($apps.Count) {
     pause; exit 1
   }
   foreach ($a in $apps) {
-    Write-Host "`n==> $($a.Nome)" -ForegroundColor Cyan
+    Write-Host ("`n  " + [char]0x2605 + " $($a.Nome) *.") -ForegroundColor Magenta
     # Ja instalado? Pula.
     winget list --id $a.Id -e --accept-source-agreements *> $null
     if ($LASTEXITCODE -eq 0) {
-      Write-Host "  ja instalado, pulando" -ForegroundColor Green
+      Write-Host "    ja instalado, pulando" -ForegroundColor Green
     } else {
       winget install --id $a.Id -e --silent --accept-package-agreements --accept-source-agreements
       # -1978335189 = ja instalado; -1978335135 = ja instalado (versao mais nova)
@@ -167,10 +222,10 @@ if ($apps.Count) {
 }
 
 foreach ($e in ($escolhidos | Where-Object { $_.Acao })) {
+  Write-Host ("`n  " + [char]0x2605 + " $($e.Nome) *.") -ForegroundColor Magenta
   switch ($e.Acao) {
 
     'ai' {
-      Write-Host "`n==> CLIs de IA (npm)" -ForegroundColor Cyan
       Update-Path
       if (Get-Command npm -ErrorAction SilentlyContinue) {
         $faltam = @('@openai/codex', '@github/copilot') | Where-Object { -not (npm ls -g --depth=0 $_ 2>$null | Select-String ([regex]::Escape($_))) }
@@ -181,14 +236,114 @@ foreach ($e in ($escolhidos | Where-Object { $_.Acao })) {
       } else { $falhas += 'CLIs de IA (marque o nvm/Node.js e rode de novo)' }
     }
 
+    'hardware' {
+      # ---- Placa de video ----
+      $gpus = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -notmatch 'Basic Display|Remote|Virtual|Parsec|Meta' })
+      if (-not $gpus) { Write-Host "    Nao achei placa de video." -ForegroundColor Yellow }
+      foreach ($g in $gpus) {
+        $dias = if ($g.DriverDate) { [int]((Get-Date) - $g.DriverDate).TotalDays } else { -1 }
+        Write-Host ("    " + [char]0x2726 + " ") -ForegroundColor Green -NoNewline
+        Write-Host $g.Name -ForegroundColor Cyan -NoNewline
+        Write-Host ("  driver {0}" -f $g.DriverVersion) -ForegroundColor Gray -NoNewline
+        if ($dias -ge 0) {
+          $cor = if ($dias -gt 180) { 'Yellow' } else { 'Green' }
+          Write-Host (" de {0:dd/MM/yyyy} ({1} dias)" -f $g.DriverDate, $dias) -ForegroundColor $cor
+        } else { Write-Host "" }
+        $velho = $dias -gt 180
+
+        switch -Regex ($g.Name) {
+          'NVIDIA|GeForce|RTX|GTX|Quadro' {
+            $nvApp = "$env:ProgramFiles\NVIDIA Corporation\NVIDIA app\CEF\NVIDIA app.exe"
+            if (Test-Path $nvApp) {
+              Write-Host "      NVIDIA app instalado: abrindo pra checar drivers (aba Drivers)." -ForegroundColor Gray
+              Start-Process $nvApp
+            } else {
+              Write-Host "      Abrindo a pagina do NVIDIA app (instala e atualiza os drivers da GeForce)." -ForegroundColor Yellow
+              Start-Process 'https://www.nvidia.com/en-us/software/nvidia-app/'
+            }
+          }
+          'AMD|Radeon' {
+            $amd = "$env:ProgramFiles\AMD\CNext\CNext\RadeonSoftware.exe"
+            if (Test-Path $amd) {
+              if ($velho) { Write-Host "      Driver com mais de 6 meses: abrindo o AMD Adrenalin, va em Drivers e Software > Verificar atualizacoes." -ForegroundColor Yellow }
+              else { Write-Host "      AMD Adrenalin instalado; o driver parece em dia." -ForegroundColor Green }
+              if ($velho) { Start-Process $amd }
+            } else {
+              Write-Host "      Abrindo a pagina de drivers da AMD (o Auto-Detect escolhe o certo)." -ForegroundColor Yellow
+              Start-Process 'https://www.amd.com/en/support/download/drivers.html'
+            }
+          }
+          'Intel' {
+            winget list --id Intel.IntelDriverAndSupportAssistant -e --accept-source-agreements *> $null
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "      Instalando o Intel Driver & Support Assistant (procura drivers Intel)." -ForegroundColor Gray
+              winget install --id Intel.IntelDriverAndSupportAssistant -e --silent --accept-package-agreements --accept-source-agreements
+            } else { Write-Host "      Intel Driver & Support Assistant ja instalado: ele avisa quando tem driver novo." -ForegroundColor Green }
+          }
+        }
+      }
+
+      # ---- Placa-mae ----
+      $mb = Get-CimInstance Win32_BaseBoard -ErrorAction SilentlyContinue
+      if ($mb) {
+        Write-Host ("    " + [char]0x2726 + " ") -ForegroundColor Green -NoNewline
+        Write-Host ("Placa-mae: {0} {1}" -f $mb.Manufacturer, $mb.Product) -ForegroundColor Cyan
+      }
+
+      # ---- Dispositivos de audio (interface, controladora DJ, Push...) ----
+      $audio = @(Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match 'M-Audio|M-Track|Pioneer|DDJ|AlphaTheta|Ableton|Push|Focusrite|Scarlett|Behringer|Akai|Novation|Arturia|Native Instruments|Roland|Yamaha|Universal Audio|PreSonus|Steinberg' } |
+        Sort-Object Name -Unique)
+      foreach ($d in $audio) {
+        $okDriver = $d.ConfigManagerErrorCode -eq 0
+        Write-Host ("    " + [char]0x266A + " ") -ForegroundColor Magenta -NoNewline
+        Write-Host $d.Name -ForegroundColor Cyan -NoNewline
+        if ($okDriver) { Write-Host "  driver ok" -ForegroundColor Green }
+        else { Write-Host "  SEM DRIVER ou com erro: instale o driver do fabricante" -ForegroundColor Red }
+      }
+
+      # ---- Qualquer dispositivo com problema de driver ----
+      $problemas = @(Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue |
+        Where-Object { $_.ConfigManagerErrorCode -ne 0 -and $_.Name })
+      if ($problemas) {
+        Write-Host "    Dispositivos com problema de driver:" -ForegroundColor Yellow
+        $problemas | Sort-Object Name -Unique | ForEach-Object { Write-Host "      x $($_.Name)" -ForegroundColor Red }
+        Write-Host "    Abrindo o Windows Update > Atualizacoes opcionais, onde costumam aparecer esses drivers." -ForegroundColor Yellow
+        Start-Process 'ms-settings:windowsupdate-optionalupdates'
+      } else {
+        Write-Host ("    " + [char]0x2605 + " nenhum dispositivo com problema de driver") -ForegroundColor Green
+      }
+    }
+
+    'ableton' {
+      $live = Get-ChildItem "$env:ProgramData\Ableton" -Filter 'Ableton Live*.exe' -Recurse -Depth 3 -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($live) {
+        Write-Host "    ja instalado: $($live.BaseName)" -ForegroundColor Green
+      } else {
+        Write-Host "    O Ableton nao tem pacote no winget. Abrindo sua conta:" -ForegroundColor Yellow
+        Write-Host "    entre, va em Licenses & Packs, escolha Live 12 Suite + Windows e clique em Download." -ForegroundColor Yellow
+        Start-Process 'https://www.ableton.com/en/account/'
+      }
+    }
+
+    'mtrack' {
+      $instalado = (Test-Path "$env:ProgramFiles\M-Audio\M-Track Solo and Duo") -or
+                   (Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'M-Track' -and $_.ConfigManagerErrorCode -eq 0 })
+      if ($instalado) {
+        Write-Host "    driver ja instalado" -ForegroundColor Green
+      } else {
+        Write-Host "    Abrindo a pagina oficial do driver (baixe e instale ANTES de ligar a M-Track no USB)." -ForegroundColor Yellow
+        Start-Process 'https://m-audio.com/support/download/drivers/m-track-solo-and-duo-windows-driver-v1.0.3'
+      }
+    }
+
     'dia' {
-      Write-Host "`n==> Dia" -ForegroundColor Cyan
       Write-Host "  O Dia ainda nao tem pacote oficial no winget; abrindo a pagina de download (precisa do Windows 11)." -ForegroundColor Yellow
       Start-Process 'https://www.diabrowser.com/'
     }
 
     'wsl' {
-      Write-Host "`n==> WSL + Ubuntu" -ForegroundColor Cyan
       $distros = (wsl.exe -l -q 2>$null) -replace "`0", '' | Where-Object { $_ }
       if ($distros -match 'Ubuntu') {
         Write-Host "  Ubuntu ja instalado no WSL. Atualizando o WSL..." -ForegroundColor Green
@@ -204,7 +359,6 @@ foreach ($e in ($escolhidos | Where-Object { $_.Acao })) {
     }
 
     'dotfiles' {
-      Write-Host "`n==> Configfiles no WSL" -ForegroundColor Cyan
       if ($script:precisaReiniciar) {
         Write-Host "  O WSL acabou de ser instalado: reinicie, abra o Ubuntu uma vez e rode este instalador de novo so com este item." -ForegroundColor Yellow
         $falhas += 'Configfiles no WSL (falta reiniciar)'
@@ -219,7 +373,6 @@ foreach ($e in ($escolhidos | Where-Object { $_.Acao })) {
     }
 
     'nas' {
-      Write-Host "`n==> NAS" -ForegroundColor Cyan
       $nasHost = Read-Host "  Endereco do NAS (IP da rede, nome na rede ou nome no Tailscale)"
       if (-not $nasHost) { $falhas += 'NAS (sem endereco)'; break }
       $nasUser = Read-Host "  Usuario do NAS [$env:USERNAME]"
@@ -251,11 +404,12 @@ foreach ($e in ($escolhidos | Where-Object { $_.Acao })) {
   }
 }
 
-Write-Host "`n========================================"
+Write-Host ""
 if ($falhas.Count) {
-  Write-Host "Nao instalaram (rode de novo ou instale pelo site):" -ForegroundColor Yellow
-  $falhas | ForEach-Object { Write-Host "  - $_" }
+  Write-Host "   * quase la *" -ForegroundColor Yellow
+  $falhas | ForEach-Object { Write-Host "   x $_" -ForegroundColor Red }
+  Write-Host "   rode de novo depois de resolver: o que ja foi instalado e pulado" -ForegroundColor DarkGray
 } else {
-  Write-Host "Tudo instalado." -ForegroundColor Green
+  Write-Host ("   " + [char]0x2605 + " .* pronto! *. " + [char]0x2605) -ForegroundColor Green
 }
-if ($script:precisaReiniciar) { Write-Host "`nReinicie o computador pra terminar de instalar o WSL." -ForegroundColor Yellow }
+if ($script:precisaReiniciar) { Write-Host "`n   Reinicie o computador pra terminar de instalar o WSL." -ForegroundColor Yellow }

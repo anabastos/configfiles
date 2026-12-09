@@ -74,8 +74,8 @@ powershell -ExecutionPolicy Bypass -File $env:TEMP\instalar.ps1
 
 Ou baixe o repositório e dê dois cliques em `windows\INSTALAR.cmd`.
 
-O menu separa por categoria (Dev, Internet, Trabalho, Mídia, Jogos, Utilitários, Sistema). Dá pra digitar números
-(`3 5 10-14`), o nome da categoria (`Jogos`) pra marcar/desmarcar tudo dela, `a` (todos) ou `n` (nenhum).
+O menu separa por categoria (Dev, Internet, Trabalho, Mídia, Jogos, Utilitários, Sistema): **↑↓** movem, **espaço** marca,
+`c` marca/desmarca a categoria inteira, `a` todos, `n` nenhum, **Enter** instala.
 
 **2. Reinicie** se o WSL tiver acabado de ser instalado. Depois abra **Ubuntu** no menu Iniciar e crie seu usuário.
 
@@ -102,7 +102,10 @@ ou abra o Ubuntu e rode o comando do [Ubuntu](#ubuntu--debian).
 | `rust` | Rust via rustup | ✅ |
 | `clojure` | Java (Temurin no Mac, OpenJDK no Linux) + Clojure CLI + Leiningen | ✅ |
 | `emacs` | Emacs + Spacemacs + servidores de linguagem (TypeScript, Pyright, YAML, Docker), rust-analyzer, clj-kondo, claude-agent-acp | |
-| `macapps` | só Mac: tudo do [`setup/Brewfile`](setup/Brewfile) | |
+| `macapps` | só Mac: tudo do [`setup/Brewfile`](setup/Brewfile) | ✅ |
+| `apps` | só Linux: apps pelo Flatpak (Chrome, VS Code, Discord, Spotify, TIDAL Hi-Fi, OBS, Steam, osu!…) + Docker | ✅ |
+| `musica` | só Mac: Ableton Live Suite, rekordbox, SoulseekQt | ✅ |
+| `hardware` | detecta a placa de vídeo e instala/confere o driver (Linux: NVIDIA, AMD, Intel; Mac: atualizações do sistema) | ✅ |
 | `nas` | monta as pastas do NAS e configura o comando `nas` | |
 | `tailscale` | Tailscale (Mac e Linux; no WSL use o do Windows) | |
 
@@ -110,16 +113,40 @@ ou abra o Ubuntu e rode o comando do [Ubuntu](#ubuntu--debian).
 
 | Categoria | Programas |
 |---|---|
-| Dev | Git, VS Code, Visual Studio 2026 Community, .NET 10 SDK, **nvm-windows + Node LTS**, Bun, Python 3.14, **uv**, Rust (rustup), Java, Docker Desktop, Postman, Beekeeper Studio, JetBrainsMono Nerd Font, Claude Code, Codex + Copilot (npm) |
+| Dev | Git, VS Code, Visual Studio 2026 Community, .NET 10 SDK, **nvm-windows + Node LTS**, Bun, Python 3.14, **uv**, Rust (rustup), Java, Google Cloud SDK, Docker Desktop, Postman, Beekeeper Studio, JetBrainsMono Nerd Font, Claude Code, Codex + Copilot (npm) |
 | Internet | Claude, Dia, Chrome, Discord, Telegram, Zoom, Thunderbird, Tailscale |
 | Trabalho | Notion, Notion Calendar, Microsoft 365 |
+| Música | Ableton Live 12 Suite (abre a sua conta), rekordbox, SoulseekQt, driver da M-Track |
 | Mídia | TIDAL, Spotify, VLC, OBS, Audacity, LMMS, MuseScore 4, Muse Hub |
-| Jogos | Steam, osu!lazer, League of Legends |
+| Jogos | Steam, Roblox, Roblox Studio, osu!lazer, League of Legends |
 | Utilitários | 7-Zip, WizTree |
-| Sistema | WSL + Ubuntu, configfiles dentro do WSL, mapear o NAS (desmarcado por padrão) |
+| Sistema | **Hardware** (detecta a placa de vídeo e confere os drivers), WSL + Ubuntu, configfiles dentro do WSL, mapear o NAS (desmarcado por padrão) |
+
+**Item Hardware:** mostra a placa de vídeo, a versão e a data do driver, e avisa se o driver tem mais de 6 meses.
+Com placa **NVIDIA** ele abre o NVIDIA app (ou a página pra baixar), com **AMD** abre o Adrenalin (ou a página de drivers
+com Auto-Detect), e com **Intel** instala o Intel Driver & Support Assistant. Também mostra a placa-mãe, confere se interfaces
+de áudio e controladoras (M-Audio, Pioneer DDJ, Push…) estão com driver e lista qualquer dispositivo com problema de
+driver, abrindo o Windows Update nas atualizações opcionais.
 
 O **Dia** ainda não tem pacote no winget: o instalador abre a página oficial de download (precisa do Windows 11).
 O **Node LTS avulso** existe no menu, mas vem desmarcado: use ele *ou* o nvm, não os dois.
+
+### Qual programa existe em qual sistema
+
+| Programa | Windows | Mac | Linux |
+|---|:-:|:-:|:-:|
+| Chrome, VS Code, Discord, Telegram, Zoom, Thunderbird, Spotify, OBS, VLC, Audacity, LMMS, MuseScore, Steam, osu!, Postman, Beekeeper | ✅ | ✅ | ✅ Flatpak |
+| Docker | ✅ Desktop | ✅ Desktop | ✅ Engine |
+| TIDAL | ✅ | ✅ | ⚠️ TIDAL Hi-Fi (não oficial) |
+| SoulseekQt | ✅ | ✅ | ❌ |
+| rekordbox | ✅ | ✅ | ❌ |
+| Ableton Live | ✅ manual (conta) | ✅ | ❌ |
+| Driver M-Track | ✅ manual (site) | não precisa | ❌ |
+| Claude, Dia | ✅ | ✅ | ❌ |
+| Notion, Office | ✅ | ✅ | ❌ → navegador |
+| Roblox, League of Legends | ✅ | ✅ | ❌ |
+| Visual Studio, Muse Hub | ✅ | ❌ / ❌ | ❌ |
+| Driver de placa de vídeo | ✅ item Hardware | vem com o macOS | ✅ item `hardware` |
 
 ---
 
@@ -134,7 +161,7 @@ O **Node LTS avulso** existe no menu, mas vem desmarcado: use ele *ou* o nvm, n�
 ~/configfiles/install.sh -y --only base      # aceita as perguntas com a resposta padrão
 ```
 
-No menu: digite os números pra marcar/desmarcar (`3 5 7`), `a` marca tudo, `n` desmarca tudo, **Enter** instala, `q` sai.
+No menu: **↑↓** (ou `j`/`k`) mexem o seletor rosa, **espaço** marca ★ / desmarca ☆, os números `1`–`9` vão direto no item, `a` marca tudo, `n` desmarca tudo, **Enter** instala, `q` sai.
 
 No final ele mostra um resumo do que não deu certo. Resolva e rode de novo: o que já foi instalado é pulado.
 
