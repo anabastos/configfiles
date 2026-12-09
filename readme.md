@@ -110,13 +110,19 @@ ou abra o Ubuntu e rode o comando do [Ubuntu](#ubuntu--debian).
 
 | Categoria | Programas |
 |---|---|
-| Dev | Git, VS Code, Visual Studio 2026 Community, .NET 10 SDK, **nvm-windows + Node LTS**, Bun, Python 3.14, **uv**, Rust (rustup), Java, Docker Desktop, Postman, Beekeeper Studio, JetBrainsMono Nerd Font, Claude Code, Codex + Copilot (npm) |
+| Dev | Git, VS Code, Visual Studio 2026 Community, .NET 10 SDK, **nvm-windows + Node LTS**, Bun, Python 3.14, **uv**, Rust (rustup), Java, Google Cloud SDK, Docker Desktop, Postman, Beekeeper Studio, JetBrainsMono Nerd Font, Claude Code, Codex + Copilot (npm) |
 | Internet | Claude, Dia, Chrome, Discord, Telegram, Zoom, Thunderbird, Tailscale |
 | Trabalho | Notion, Notion Calendar, Microsoft 365 |
 | Mídia | TIDAL, Spotify, VLC, OBS, Audacity, LMMS, MuseScore 4, Muse Hub |
-| Jogos | Steam, osu!lazer, League of Legends |
+| Jogos | Steam, Roblox, Roblox Studio, osu!lazer, League of Legends |
 | Utilitários | 7-Zip, WizTree |
-| Sistema | WSL + Ubuntu, configfiles dentro do WSL, mapear o NAS (desmarcado por padrão) |
+| Sistema | **Hardware** (detecta a placa de vídeo e confere os drivers), WSL + Ubuntu, configfiles dentro do WSL, mapear o NAS (desmarcado por padrão) |
+
+**Item Hardware:** mostra a placa de vídeo, a versão e a data do driver, e avisa se o driver tem mais de 6 meses.
+Com placa **NVIDIA** ele abre o NVIDIA app (ou a página pra baixar), com **AMD** abre o Adrenalin (ou a página de drivers
+com Auto-Detect), e com **Intel** instala o Intel Driver & Support Assistant. Também mostra a placa-mãe, confere se interfaces
+de áudio e controladoras (M-Audio, Pioneer DDJ, Push…) estão com driver e lista qualquer dispositivo com problema de
+driver, abrindo o Windows Update nas atualizações opcionais.
 
 O **Dia** ainda não tem pacote no winget: o instalador abre a página oficial de download (precisa do Windows 11).
 O **Node LTS avulso** existe no menu, mas vem desmarcado: use ele *ou* o nvm, não os dois.

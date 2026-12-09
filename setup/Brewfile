@@ -68,6 +68,7 @@ brew "rbenv"
 
 # Nuvem e DevOps
 brew "awscli"
+cask "gcloud-cli"
 brew "circleci"
 
 # Apps

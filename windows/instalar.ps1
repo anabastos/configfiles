@@ -27,6 +27,7 @@ $itens = @(
   @{ Cat='Dev';       Nome='uv (gerenciador de Python)'; Id='astral-sh.uv';                           Padrao=$true }
   @{ Cat='Dev';       Nome='Rust (rustup)';              Id='Rustlang.Rustup';                        Padrao=$true }
   @{ Cat='Dev';       Nome='Java (Oracle JRE)';          Id='Oracle.JavaRuntimeEnvironment';          Padrao=$true }
+  @{ Cat='Dev';       Nome='Google Cloud SDK (gcloud)';  Id='Google.CloudSDK';                        Padrao=$true }
   @{ Cat='Dev';       Nome='Docker Desktop';             Id='Docker.DockerDesktop';                   Padrao=$true }
   @{ Cat='Dev';       Nome='Postman';                    Id='Postman.Postman';                        Padrao=$true }
   @{ Cat='Dev';       Nome='Beekeeper Studio';           Id='beekeeper-studio.beekeeper-studio';      Padrao=$true }
@@ -57,12 +58,15 @@ $itens = @(
   @{ Cat='Midia';     Nome='Muse Hub';                   Id='Muse.MuseHub';                           Padrao=$true }
   # Jogos
   @{ Cat='Jogos';     Nome='Steam';                      Id='Valve.Steam';                            Padrao=$true }
+  @{ Cat='Jogos';     Nome='Roblox';                     Id='Roblox.Roblox';                          Padrao=$true }
+  @{ Cat='Jogos';     Nome='Roblox Studio';              Id='Roblox.RobloxStudio';                    Padrao=$true }
   @{ Cat='Jogos';     Nome='osu!lazer';                  Id='ppy.osu';                                Padrao=$true }
   @{ Cat='Jogos';     Nome='League of Legends (Riot Client)'; Id='RiotGames.LeagueOfLegends.BR';      Padrao=$true }
   # Utilitarios
   @{ Cat='Utilit.';   Nome='7-Zip';                      Id='7zip.7zip';                              Padrao=$true }
   @{ Cat='Utilit.';   Nome='WizTree';                    Id='AntibodySoftware.WizTree';               Padrao=$true }
   # Especiais
+  @{ Cat='Sistema';   Nome='Hardware: detecta placa de video e confere drivers'; Acao='hardware';    Padrao=$true }
   @{ Cat='Sistema';   Nome='WSL + Ubuntu';               Acao='wsl';                                  Padrao=$true }
   @{ Cat='Sistema';   Nome='Configfiles no WSL (roda o install.sh dentro do Ubuntu)'; Acao='dotfiles'; Padrao=$true }
   @{ Cat='Sistema';   Nome='NAS: mapear as pastas do NAS como unidades (M:, P:, B:)'; Acao='nas';      Padrao=$false }
@@ -225,6 +229,86 @@ foreach ($e in ($escolhidos | Where-Object { $_.Acao })) {
           if ($LASTEXITCODE -ne 0) { $falhas += 'CLIs de IA' }
         } else { Write-Host "  ja instalados" -ForegroundColor Green }
       } else { $falhas += 'CLIs de IA (marque o nvm/Node.js e rode de novo)' }
+    }
+
+    'hardware' {
+      # ---- Placa de video ----
+      $gpus = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -notmatch 'Basic Display|Remote|Virtual|Parsec|Meta' })
+      if (-not $gpus) { Write-Host "    Nao achei placa de video." -ForegroundColor Yellow }
+      foreach ($g in $gpus) {
+        $dias = if ($g.DriverDate) { [int]((Get-Date) - $g.DriverDate).TotalDays } else { -1 }
+        Write-Host ("    " + [char]0x2726 + " ") -ForegroundColor Green -NoNewline
+        Write-Host $g.Name -ForegroundColor Cyan -NoNewline
+        Write-Host ("  driver {0}" -f $g.DriverVersion) -ForegroundColor Gray -NoNewline
+        if ($dias -ge 0) {
+          $cor = if ($dias -gt 180) { 'Yellow' } else { 'Green' }
+          Write-Host (" de {0:dd/MM/yyyy} ({1} dias)" -f $g.DriverDate, $dias) -ForegroundColor $cor
+        } else { Write-Host "" }
+        $velho = $dias -gt 180
+
+        switch -Regex ($g.Name) {
+          'NVIDIA|GeForce|RTX|GTX|Quadro' {
+            $nvApp = "$env:ProgramFiles\NVIDIA Corporation\NVIDIA app\CEF\NVIDIA app.exe"
+            if (Test-Path $nvApp) {
+              Write-Host "      NVIDIA app instalado: abrindo pra checar drivers (aba Drivers)." -ForegroundColor Gray
+              Start-Process $nvApp
+            } else {
+              Write-Host "      Abrindo a pagina do NVIDIA app (instala e atualiza os drivers da GeForce)." -ForegroundColor Yellow
+              Start-Process 'https://www.nvidia.com/en-us/software/nvidia-app/'
+            }
+          }
+          'AMD|Radeon' {
+            $amd = "$env:ProgramFiles\AMD\CNext\CNext\RadeonSoftware.exe"
+            if (Test-Path $amd) {
+              if ($velho) { Write-Host "      Driver com mais de 6 meses: abrindo o AMD Adrenalin, va em Drivers e Software > Verificar atualizacoes." -ForegroundColor Yellow }
+              else { Write-Host "      AMD Adrenalin instalado; o driver parece em dia." -ForegroundColor Green }
+              if ($velho) { Start-Process $amd }
+            } else {
+              Write-Host "      Abrindo a pagina de drivers da AMD (o Auto-Detect escolhe o certo)." -ForegroundColor Yellow
+              Start-Process 'https://www.amd.com/en/support/download/drivers.html'
+            }
+          }
+          'Intel' {
+            winget list --id Intel.IntelDriverAndSupportAssistant -e --accept-source-agreements *> $null
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "      Instalando o Intel Driver & Support Assistant (procura drivers Intel)." -ForegroundColor Gray
+              winget install --id Intel.IntelDriverAndSupportAssistant -e --silent --accept-package-agreements --accept-source-agreements
+            } else { Write-Host "      Intel Driver & Support Assistant ja instalado: ele avisa quando tem driver novo." -ForegroundColor Green }
+          }
+        }
+      }
+
+      # ---- Placa-mae ----
+      $mb = Get-CimInstance Win32_BaseBoard -ErrorAction SilentlyContinue
+      if ($mb) {
+        Write-Host ("    " + [char]0x2726 + " ") -ForegroundColor Green -NoNewline
+        Write-Host ("Placa-mae: {0} {1}" -f $mb.Manufacturer, $mb.Product) -ForegroundColor Cyan
+      }
+
+      # ---- Dispositivos de audio (interface, controladora DJ, Push...) ----
+      $audio = @(Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match 'M-Audio|M-Track|Pioneer|DDJ|AlphaTheta|Ableton|Push|Focusrite|Scarlett|Behringer|Akai|Novation|Arturia|Native Instruments|Roland|Yamaha|Universal Audio|PreSonus|Steinberg' } |
+        Sort-Object Name -Unique)
+      foreach ($d in $audio) {
+        $okDriver = $d.ConfigManagerErrorCode -eq 0
+        Write-Host ("    " + [char]0x266A + " ") -ForegroundColor Magenta -NoNewline
+        Write-Host $d.Name -ForegroundColor Cyan -NoNewline
+        if ($okDriver) { Write-Host "  driver ok" -ForegroundColor Green }
+        else { Write-Host "  SEM DRIVER ou com erro: instale o driver do fabricante" -ForegroundColor Red }
+      }
+
+      # ---- Qualquer dispositivo com problema de driver ----
+      $problemas = @(Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue |
+        Where-Object { $_.ConfigManagerErrorCode -ne 0 -and $_.Name })
+      if ($problemas) {
+        Write-Host "    Dispositivos com problema de driver:" -ForegroundColor Yellow
+        $problemas | Sort-Object Name -Unique | ForEach-Object { Write-Host "      x $($_.Name)" -ForegroundColor Red }
+        Write-Host "    Abrindo o Windows Update > Atualizacoes opcionais, onde costumam aparecer esses drivers." -ForegroundColor Yellow
+        Start-Process 'ms-settings:windowsupdate-optionalupdates'
+      } else {
+        Write-Host ("    " + [char]0x2605 + " nenhum dispositivo com problema de driver") -ForegroundColor Green
+      }
     }
 
     'dia' {
