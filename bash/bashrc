@@ -1,0 +1,62 @@
+# ~/.bashrc — carregado em todo bash interativo (macOS, Linux e WSL).
+# Ordem: exports (sempre) → arquivo do sistema → aliases/functions → coisas locais.
+
+# Acha a pasta do repositório seguindo o symlink ~/.bashrc → configfiles/bash/bashrc
+_src="${BASH_SOURCE[0]}"
+while [ -L "$_src" ]; do
+	_dir="$(cd -P "$(dirname "$_src")" && pwd)"
+	_src="$(readlink "$_src")"
+	[[ $_src != /* ]] && _src="$_dir/$_src"
+done
+DOTFILES_BASH="$(cd -P "$(dirname "$_src")" && pwd)"
+DOTFILES="$(dirname "$DOTFILES_BASH")"
+export DOTFILES
+unset _src _dir
+
+# Qual sistema? macos | linux | wsl
+case "$(uname -s)" in
+	Darwin) DOTFILES_OS=macos ;;
+	Linux)
+		if grep -qi microsoft /proc/version 2>/dev/null; then
+			DOTFILES_OS=wsl
+		else
+			DOTFILES_OS=linux
+		fi ;;
+	*) DOTFILES_OS=unknown ;;
+esac
+export DOTFILES_OS
+
+# Variáveis e PATH valem até pra shell não interativo (scripts, ssh host comando)
+source "$DOTFILES_BASH/exports"
+
+# Daqui pra baixo, só em terminal interativo
+[[ $- == *i* ]] || return 0
+
+# Arquivo do sistema. WSL é Linux + alguns extras do Windows.
+case "$DOTFILES_OS" in
+	macos) source "$DOTFILES_BASH/os/macos.sh" ;;
+	linux) source "$DOTFILES_BASH/os/linux.sh" ;;
+	wsl)   source "$DOTFILES_BASH/os/linux.sh"; source "$DOTFILES_BASH/os/wsl.sh" ;;
+esac
+
+source "$DOTFILES_BASH/aliases"
+source "$DOTFILES_BASH/functions"
+
+# Histórico: não grava duplicados nem linhas começando com espaço, e não
+# sobrescreve o histórico quando você tem vários terminais abertos.
+HISTCONTROL=ignoreboth
+shopt -s histappend checkwinsize
+
+# Segredos e ajustes de cada máquina ficam FORA do repositório
+for file in ~/.secrets ~/.bashrc.local; do
+	[ -r "$file" ] && [ -f "$file" ] && source "$file"
+done
+unset file
+
+# Boas-vindas (só mostra o archey/fastfetch se estiver instalado)
+if command -v fastfetch >/dev/null 2>&1; then
+	fastfetch
+elif command -v archey >/dev/null 2>&1; then
+	archey
+fi
+echo "༼ つ ◕_◕ ༽つ Bem vinda Ana Linda <3"
