@@ -353,10 +353,17 @@ do_maquina() {
 	local gl="$HOME/.gitconfig.local" v
 
 	# Git: identidade desta máquina (ex.: e-mail do trabalho) sobrescreve a do repositório
-	v="$(ask_text "Nome no git nesta máquina" "$(git config -f "$gl" user.name || git config user.name || echo "")")"
-	[ -n "$v" ] && git config -f "$gl" user.name "$v"
-	v="$(ask_text "E-mail no git nesta máquina" "$(git config -f "$gl" user.email || git config user.email || echo "")")"
-	[ -n "$v" ] && git config -f "$gl" user.email "$v" && ok "git: $v"
+	# Com -y não dá pra perguntar: só mantém o que já estiver no .gitconfig.local
+	# (nunca copia pra cá a identidade do repositório).
+	if [ "$YES" = 1 ]; then
+		v="$(git config -f "$gl" user.email || true)"
+		if [ -n "$v" ]; then ok "git: $v (do ~/.gitconfig.local)"; else warn "git: sem e-mail próprio desta máquina; rode o item maquina sem -y pra definir"; fi
+	else
+		v="$(ask_text "Nome no git nesta máquina" "$(git config -f "$gl" user.name || git config user.name || echo "")")"
+		[ -n "$v" ] && git config -f "$gl" user.name "$v"
+		v="$(ask_text "E-mail no git nesta máquina" "$(git config -f "$gl" user.email || git config user.email || echo "")")"
+		[ -n "$v" ] && git config -f "$gl" user.email "$v" && ok "git: $v"
+	fi
 
 	# GitLab: o glab guarda o login e entrega pro git (nada de token no gitconfig)
 	if has glab; then
@@ -376,6 +383,13 @@ do_maquina() {
 			git config -f "$gl" --add "credential.$h.helper" "!$(command -v gh) auth git-credential"
 		done
 		ok "git usa o login do gh no github.com (se precisar: gh auth login)"
+	fi
+
+	# Com -y, os arquivos locais ficam como estão (responder "não" a tudo apagaria
+	# o que você já tinha escolhido)
+	if [ "$YES" = 1 ]; then
+		ok "~/.bashrc.local e ~/.spacemacs.local.el mantidos (rode sem -y pra mudar)"
+		return
 	fi
 
 	# ~/.bashrc.local
