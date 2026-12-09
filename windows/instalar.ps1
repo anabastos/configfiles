@@ -52,7 +52,6 @@ $itens = @(
   @{ Cat='Musica';    Nome='rekordbox';                  Id='AlphaTheta.rekordbox';                   Padrao=$true }
   @{ Cat='Musica';    Nome='SoulseekQt';                 Id='Soulseek.SoulseekQt';                    Padrao=$true }
   @{ Cat='Musica';    Nome='Driver M-Audio M-Track Solo/Duo (ASIO)'; Acao='mtrack';                  Padrao=$true }
-  @{ Cat='Musica';    Nome='Driver da controladora Pioneer DDJ (ASIO)'; Acao='ddj';                  Padrao=$true }
   # Musica e midia
   @{ Cat='Midia';     Nome='TIDAL';                      Id='TIDALMusicAS.TIDAL';                     Padrao=$true }
   @{ Cat='Midia';     Nome='Spotify';                    Id='Spotify.Spotify';                        Padrao=$true }
@@ -336,19 +335,6 @@ foreach ($e in ($escolhidos | Where-Object { $_.Acao })) {
       } else {
         Write-Host "    Abrindo a pagina oficial do driver (baixe e instale ANTES de ligar a M-Track no USB)." -ForegroundColor Yellow
         Start-Process 'https://m-audio.com/support/download/drivers/m-track-solo-and-duo-windows-driver-v1.0.3'
-      }
-    }
-
-    'ddj' {
-      # Descobre o modelo pela controladora ligada no USB; sem ela, usa a DDJ-FLX6
-      $dev = Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'DDJ-?[A-Z0-9]+' } | Select-Object -First 1
-      $modelo = if ($dev -and $dev.Name -match '(DDJ-?[A-Z0-9]+)') { $Matches[1] -replace '^DDJ(?!-)', 'DDJ-' } else { 'DDJ-FLX6' }
-      if ($dev -and $dev.ConfigManagerErrorCode -eq 0) {
-        Write-Host "    $modelo conectada e com driver ok" -ForegroundColor Green
-      } else {
-        if (-not $dev) { Write-Host "    Nenhuma controladora ligada agora; usando $modelo." -ForegroundColor Gray }
-        Write-Host "    Abrindo a pagina de software da $modelo na Pioneer DJ: baixe o driver para Windows." -ForegroundColor Yellow
-        Start-Process ("https://www.pioneerdj.com/pt-br/support/software-information/archive/{0}/" -f $modelo.ToLower())
       }
     }
 

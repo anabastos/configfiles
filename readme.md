@@ -116,7 +116,7 @@ ou abra o Ubuntu e rode o comando do [Ubuntu](#ubuntu--debian).
 | Dev | Git, VS Code, Visual Studio 2026 Community, .NET 10 SDK, **nvm-windows + Node LTS**, Bun, Python 3.14, **uv**, Rust (rustup), Java, Google Cloud SDK, Docker Desktop, Postman, Beekeeper Studio, JetBrainsMono Nerd Font, Claude Code, Codex + Copilot (npm) |
 | Internet | Claude, Dia, Chrome, Discord, Telegram, Zoom, Thunderbird, Tailscale |
 | Trabalho | Notion, Notion Calendar, Microsoft 365 |
-| Música | Ableton Live 12 Suite (abre a sua conta), rekordbox, SoulseekQt, driver da M-Track, driver da Pioneer DDJ |
+| Música | Ableton Live 12 Suite (abre a sua conta), rekordbox, SoulseekQt, driver da M-Track |
 | Mídia | TIDAL, Spotify, VLC, OBS, Audacity, LMMS, MuseScore 4, Muse Hub |
 | Jogos | Steam, Roblox, Roblox Studio, osu!lazer, League of Legends |
 | Utilitários | 7-Zip, WizTree |
@@ -141,7 +141,7 @@ O **Node LTS avulso** existe no menu, mas vem desmarcado: use ele *ou* o nvm, n�
 | SoulseekQt | ✅ | ✅ | ❌ |
 | rekordbox | ✅ | ✅ | ❌ |
 | Ableton Live | ✅ manual (conta) | ✅ | ❌ |
-| Driver M-Track / Pioneer DDJ | ✅ manual (site) | não precisa | ❌ |
+| Driver M-Track | ✅ manual (site) | não precisa | ❌ |
 | Claude, Dia | ✅ | ✅ | ❌ |
 | Notion, Office | ✅ | ✅ | ❌ → navegador |
 | Roblox, League of Legends | ✅ | ✅ | ❌ |
