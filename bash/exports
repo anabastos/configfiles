@@ -98,4 +98,6 @@ for _d in "${HOMEBREW_PREFIX:-/nonexistent}/share/google-cloud-sdk" "$HOME/googl
 done
 unset _d
 
+# Tira repetidos que vieram de fora (/etc/profile, snap, shell pai), mantendo a ordem
+PATH="$(printf '%s' "$PATH" | awk -v RS=: -v ORS=: '!seen[$0]++' | sed 's/:$//')"
 export PATH

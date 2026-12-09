@@ -109,6 +109,7 @@ ou abra o Ubuntu e rode o comando do [Ubuntu](#ubuntu--debian).
 | `hardware` | detecta a placa de vídeo e instala/confere o driver (Linux: NVIDIA, AMD, Intel; Mac: atualizações do sistema) | ✅ |
 | `nas` | monta as pastas do NAS e configura o comando `nas` | |
 | `tailscale` | Tailscale (Mac e Linux; no WSL use o do Windows) | |
+| `ratty` | terminal [Ratty](https://github.com/orhun/ratty) pelo cargo (precisa do item `rust`) + Nerd Font; a config vem com o item `dotfiles` | |
 
 ### Windows (`windows/instalar.ps1`)
 
@@ -272,6 +273,10 @@ No fim do prompt fica um `λ`: verde se o último comando deu certo, rosa se fal
 truecolor, mouse, Esc sem atraso pro vim, painéis novos na mesma pasta e `Ctrl-h/j/k/l` andando entre painéis do tmux e
 janelas do vim. `prefixo r` recarrega a config.
 
+Quem abre o tmux é o **Ratty** (`[shell]` no `terminal/ratty.toml`): toda janela do Ratty entra na sessão `default`, e
+os outros terminais (editor, ssh) ficam com um bash normal. Pra abrir o tmux sozinho em qualquer terminal, ponha
+`export AUTO_TMUX=1` no `~/.bashrc.local` (o item `maquina` pergunta).
+
 ---
 
 ## Atalhos do terminal
@@ -346,6 +351,7 @@ vim/
 vim/init.vim        Neovim usando a mesma config do vim
 editors/            spacemacs, editorconfig
 tmux/tmux.conf      config do tmux
+terminal/ratty.toml config do terminal Ratty (fonte Nerd Font e cores do tema)
 prompt/             tema do Starship e arte de boas-vindas
 bin/nas             comando que monta as pastas do NAS
 bin/segredo         guarda tokens e senhas em ~/.secrets

@@ -17,6 +17,9 @@ umask 077
 [ -f "$FILE" ] || { printf '# Segredos desta máquina (gerado por `segredo`). Não versionar.\n' >"$FILE"; }
 chmod 600 "$FILE"
 
+# Formato real de tokens (prefixo + corpo longo), pra não acusar a própria regex
+TOKEN_RE='(glpat-[A-Za-z0-9_.-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|sk-ant-[A-Za-z0-9_-]{30,}|xox[bp]-[A-Za-z0-9-]{20,}|AKIA[0-9A-Z]{16})'
+
 valid() { [[ $1 =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || { echo "nome inválido: '$1' (use LETRAS_NUMEROS_E_UNDERLINE)" >&2; exit 2; }; }
 without() { grep -v -E "^export $1=" "$FILE" || true; }
 
@@ -47,9 +50,9 @@ case "$cmd" in
 		[ "$(stat -c %a "$FILE" 2>/dev/null || stat -f %Lp "$FILE")" = 600 ] && echo "✓ $FILE com permissão 600" || { echo "✗ $FILE não está com 600"; ok=0; }
 		for f in ~/.gitconfig ~/.gitconfig.local ~/.bashrc.local ~/.profile; do
 			[ -f "$f" ] || continue
-			if grep -qE '(glpat-|ghp_|github_pat_|sk-ant-|xox[bp]-|AKIA[0-9A-Z]{16})' "$f"; then echo "✗ parece ter um token em $f: mova com 'segredo set'"; ok=0; fi
+			if grep -qE "$TOKEN_RE" "$f"; then echo "✗ parece ter um token em $f: mova com 'segredo set'"; ok=0; fi
 		done
-		if [ -n "${DOTFILES:-}" ] && git -C "$DOTFILES" grep -qE '(glpat-|ghp_|github_pat_|sk-ant-|xox[bp]-)' 2>/dev/null; then echo "✗ tem token versionado no repositório $DOTFILES"; ok=0; fi
+		if [ -n "${DOTFILES:-}" ] && git -C "$DOTFILES" grep -qE "$TOKEN_RE" 2>/dev/null; then echo "✗ tem token versionado no repositório $DOTFILES"; ok=0; fi
 		[ $ok = 1 ] && echo "✓ nenhum token solto encontrado" ;;
 	-h|--help|help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' ;;
 	*) echo "comando desconhecido: $cmd (veja: segredo help)" >&2; exit 2 ;;

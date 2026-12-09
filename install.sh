@@ -165,6 +165,7 @@ ITENS=(
 	"hardware|Detecta a placa de vídeo e instala/confere o driver|macos linux wsl|1|sistema"
 	"nas|NAS de casa (Portello Labs): monta as pastas compartilhadas + comando \`nas\`|macos linux wsl|0|casa"
 	"tailscale|Tailscale (acesso ao NAS fora de casa)|macos linux|0|casa"
+	"ratty|Terminal Ratty (GPU, via cargo) + JetBrainsMono Nerd Font|macos linux|0|terminal"
 )
 item_field() { local IFS='|'; read -r -a f <<<"$1"; echo "${f[$2]}"; }
 item_ok_here() { [[ " $(item_field "$1" 2) " == *" $OS "* ]]; }
@@ -194,6 +195,7 @@ do_dotfiles() {
 	link vim/init.vim           "$HOME/.config/nvim/init.vim"
 	link editors/editorconfig   "$HOME/.editorconfig"
 	link tmux/tmux.conf         "$HOME/.tmux.conf"
+	link terminal/ratty.toml    "$HOME/.config/ratty/ratty.toml"
 	link editors/spacemacs      "$HOME/.spacemacs"
 	link bin/nas                "$HOME/.local/bin/nas"
 	link bin/segredo            "$HOME/.local/bin/segredo"
@@ -368,8 +370,8 @@ do_maquina() {
 	if [ -S /var/run/docker.sock ] && ask_yn "Forçar o Docker do sistema (DOCKER_HOST=unix:///var/run/docker.sock; útil se sobrou o podman-docker)?" n; then
 		body+=$'export DOCKER_HOST=unix:///var/run/docker.sock\n'
 	fi
-	if has tmux && ask_yn "Abrir o tmux (sessão 'default') sozinho em todo terminal novo?" n; then
-		body+=$'# tmux: entra na sessão default; editores (TERM_PROGRAM) ficam de fora\nif [ -z "${TMUX:-}" ] && [ -z "${TERM_PROGRAM:-}" ] && [[ $- == *i* ]]; then\n\ttmux new-session -A -s default\nfi\n'
+	if has tmux && ask_yn "Abrir o tmux sozinho em QUALQUER terminal novo? (o Ratty já abre o tmux pela config dele; isso é pra outros terminais)" n; then
+		body+=$'export AUTO_TMUX=1\n'
 	fi
 	put_block "$HOME/.bashrc.local" "${body%$'\n'}"
 	ok "~/.bashrc.local atualizado"
@@ -619,6 +621,16 @@ do_macapps() {
 	ensure_brew
 	# brew bundle já pula o que estiver instalado
 	run brew bundle --file "$DOTFILES/setup/Brewfile" || falhou "brew bundle (veja quais falharam acima)"
+}
+
+do_ratty() {
+	step "Ratty"
+	local cargo="${HOME}/.cargo/bin/cargo"; has cargo && cargo="$(command -v cargo)"
+	if [ "$DRY" = 0 ] && [ ! -x "$cargo" ]; then falhou "Ratty: precisa do Rust (marque o item rust)"; return; fi
+	# --locked: usa as versões testadas pelo autor; roda de novo pra atualizar
+	run "$cargo" install --locked ratty || falhou "Ratty (cargo install)"
+	[ -f "$HOME/.local/share/fonts/JetBrainsMonoNerd/JetBrainsMonoNerdFont-Regular.ttf" ] || do_prompt
+	ok "config em ~/.config/ratty/ratty.toml (item dotfiles). Pra virar o terminal padrão, escolha nas configurações do sistema"
 }
 
 do_tailscale() {

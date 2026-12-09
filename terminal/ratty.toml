@@ -1,0 +1,49 @@
+# Ratty (https://github.com/orhun/ratty) — linkado em ~/.config/ratty/ratty.toml
+# Sem este arquivo o ratty usa DejaVu Sans Mono, que não tem os ícones Nerd Font
+# do tema do Starship (viram quadradinhos).
+
+[env]
+# O ratty fala xterm; dentro do tmux quem manda é o tmux.conf (tmux-256color)
+TERM = "xterm-256color"
+COLORTERM = "truecolor"
+
+# O ratty abre direto no tmux (sessão "default": entra se existir, senão cria).
+# Outros terminais (editor, ssh) abrem um bash normal. Sem tmux instalado,
+# cai num bash de login. Pra abrir sem tmux uma vez: ratty -e bash -l
+[shell]
+program = "/bin/bash"
+args = ["-lc", "command -v tmux >/dev/null 2>&1 && exec tmux new-session -A -s default || exec bash -l"]
+
+[font]
+family = "JetBrainsMono Nerd Font"
+style = "Regular"
+size = 16
+
+[terminal]
+scrollback = 10000
+
+# Cores do tema: fundo do tmux, rosa e verde neon do Starship
+[theme]
+foreground = "#e8e6ee"
+background = "#1a1620"
+cursor = "#cd4b87"
+
+[theme.normal]
+black = "#1a1620"
+red = "#ff5f57"
+green = "#39ff14"
+yellow = "#ffd666"
+blue = "#42485d"
+magenta = "#cd4b87"
+cyan = "#06969a"
+white = "#e8e6ee"
+
+[theme.bright]
+black = "#878ca0"
+red = "#ff7b74"
+green = "#7dff63"
+yellow = "#ffe08f"
+blue = "#7d84a3"
+magenta = "#e2639d"
+cyan = "#2cc3c7"
+white = "#ffffff"
