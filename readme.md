@@ -160,6 +160,7 @@ O **Node LTS avulso** existe no menu, mas vem desmarcado: use ele *ou* o nvm, n�
 ~/configfiles/install.sh --only node,ai      # só esses, sem menu
 ~/configfiles/install.sh --all               # tudo que existe pra este sistema
 ~/configfiles/install.sh --dry-run           # mostra o que faria, sem fazer nada
+~/configfiles/install.sh --doctor            # confere links, programas, fonte, área de transferência e segredos
 ~/configfiles/install.sh -y --only base      # aceita as perguntas com a resposta padrão
 ```
 
@@ -313,6 +314,13 @@ branches já mergeadas, nunca a main/master), `git amend`, `git reb 3` (rebase d
 ---
 
 ## Atualizar, desfazer e problemas comuns
+
+**Conferir uma máquina:** `./install.sh --doctor` lista o que falta (links, programas, Nerd Font, terminfo do tmux,
+wl-copy/xclip, e-mail do git, tokens soltos) sem mudar nada.
+
+**CI:** cada push e PR roda `.github/workflows/check.yml`: sintaxe e shellcheck dos scripts, TOML do Starship e do
+Ratty, o tmux.conf carregando, procura de token no repo, o instalador em `--dry-run --all` em Ubuntu, Fedora, Arch e
+macOS, e os links de verdade num Linux limpo abrindo um shell sem erro.
 
 **Atualizar tudo:**
 ```sh

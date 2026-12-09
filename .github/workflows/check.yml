@@ -1,0 +1,65 @@
+# Confere os dotfiles a cada push e PR: sintaxe, shellcheck, configs que dá pra
+# validar e o instalador em dry-run em cada sistema suportado.
+name: check
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sintaxe do bash
+        run: |
+          for f in install.sh bootstrap.sh bin/nas bin/segredo prompt/art.sh bash/bashrc bash/bash_profile bash/exports bash/aliases bash/functions bash/os/*.sh; do
+            bash -n "$f" || exit 1
+          done
+      - name: shellcheck
+        # SC1090: source de caminho variável; SC2088: ~ em texto de mensagem; SC2139/SC2034: aliases e cores de propósito
+        run: |
+          shellcheck -s bash -S warning -e SC1090,SC2088,SC2139,SC2034 \
+            install.sh bootstrap.sh bin/nas bin/segredo prompt/art.sh \
+            bash/bashrc bash/bash_profile bash/exports bash/aliases bash/functions bash/os/*.sh
+      - name: TOML (Starship e Ratty)
+        run: |
+          python3 -c "import tomllib; [tomllib.load(open(f,'rb')) for f in ('prompt/starship.toml','terminal/ratty.toml')]"
+      - name: tmux.conf carrega
+        run: |
+          sudo apt-get install -y -qq tmux >/dev/null
+          tmux -f tmux/tmux.conf -L ci new-session -d 'sleep 2'
+          test "$(tmux -L ci show -gv default-terminal)" = tmux-256color
+          tmux -L ci kill-server
+      - name: Nenhum token no repositório
+        run: SECRETS_FILE="$RUNNER_TEMP/s" DOTFILES="$PWD" bin/segredo check
+
+  dry-run-linux:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:24.04", "fedora:latest", "archlinux:latest"]
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalador em dry-run (tudo)
+        run: ./install.sh --dry-run --all -y
+      - name: Links de verdade e um shell novo sem erro
+        env:
+          TERM: xterm-256color
+        run: |
+          ./install.sh -y --only dotfiles
+          err="$(bash -lic 'exit' 2>&1 >/dev/null | grep -v -e 'controle de trabalho' -e 'job control' -e 'process group' -e 'inappropriate ioctl' -e 'ioctl inapropriado' || true)"
+          if [ -n "$err" ]; then echo "$err"; exit 1; fi
+
+  dry-run-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalador em dry-run (tudo)
+        run: ./install.sh --dry-run --all -y
