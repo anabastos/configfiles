@@ -273,17 +273,25 @@ do_python() {
 	fi
 }
 
+go_tools() { # ferramentas que o vim-go usa
+	[ "$DRY" = 1 ] && { run go install golang.org/x/tools/gopls@latest github.com/jstemmer/gotags@latest; return; }
+	export PATH="/usr/local/go/bin:$HOME/go/bin:$PATH"
+	has go || return 0
+	go install golang.org/x/tools/gopls@latest && go install github.com/jstemmer/gotags@latest || falhou "gopls/gotags"
+}
+
 do_go() {
 	step "Go"
-	if [ "$PM" = brew ]; then pkg_install go; return; fi
+	if [ "$PM" = brew ]; then pkg_install go; go_tools; return; fi
 	# Os pacotes das distros costumam estar velhos; pega a versão oficial
 	local ver arch
 	if [ "$DRY" = 1 ]; then run_sh "baixaria a última versão de https://go.dev/dl/ pra /usr/local/go"; return; fi
 	ver="$(curl -fsSL 'https://go.dev/VERSION?m=text' | head -1)" || { falhou "Go: não consegui ver a versão"; return; }
 	case "$(uname -m)" in x86_64) arch=amd64 ;; aarch64|arm64) arch=arm64 ;; *) falhou "Go: arquitetura $(uname -m)"; return ;; esac
-	if has go && [ "$(go env GOVERSION 2>/dev/null)" = "$ver" ]; then ok "$ver já instalado"; return; fi
+	if has go && [ "$(go env GOVERSION 2>/dev/null)" = "$ver" ]; then ok "$ver já instalado"; go_tools; return; fi
 	run_sh "curl -fsSL https://go.dev/dl/${ver}.linux-${arch}.tar.gz -o /tmp/go.tgz && sudo rm -rf /usr/local/go && sudo tar -C /usr/local -xzf /tmp/go.tgz && rm /tmp/go.tgz" \
 		&& ok "$ver em /usr/local/go" || falhou "Go"
+	go_tools
 }
 
 do_rust() {
