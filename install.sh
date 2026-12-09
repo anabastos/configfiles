@@ -97,7 +97,7 @@ ensure_brew() {
 pkg_installed() { # o pacote já está instalado?
 	case "$PM" in
 		brew) brew list --versions "${1##*/}" >/dev/null 2>&1 || brew list --cask --versions "${1##*/}" >/dev/null 2>&1 ;;
-		apt) dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q "install ok installed" ;;
+		apt) grep -q "install ok installed" <<<"$(dpkg-query -W -f='${Status}' "$1" 2>/dev/null)" ;;
 		dnf) rpm -q "$1" >/dev/null 2>&1 ;;
 		pacman) pacman -Qi "$1" >/dev/null 2>&1 ;;
 		*) return 1 ;;
@@ -168,7 +168,7 @@ ITENS=(
 	"tailscale|Tailscale (acesso ao NAS fora de casa)|macos linux|0|casa"
 	"ratty|Terminal Ratty (GPU, via cargo) + JetBrainsMono Nerd Font|macos linux|0|terminal"
 )
-item_field() { local IFS='|'; read -r -a f <<<"$1"; echo "${f[$2]}"; }
+item_field() { local IFS='|' campos; read -r -a campos <<<"$1"; echo "${campos[$2]}"; }
 item_ok_here() { [[ " $(item_field "$1" 2) " == *" $OS "* ]]; }
 
 # ================= INSTALAÇÕES =================
@@ -335,11 +335,11 @@ do_ai() {
 # put_block arquivo "conteúdo" [prefixo de comentário]
 put_block() {
 	local f="$1" body="$2" c="${3:-#}" tmp
-	local b="$c >>> configfiles:maquina (gerado pelo install.sh; edite rodando o item maquina)" e="$c <<< configfiles:maquina"
+	local ini="$c >>> configfiles:maquina (gerado pelo install.sh; edite rodando o item maquina)" fim="$c <<< configfiles:maquina"
 	touch "$f"
 	tmp="$(mktemp)"
-	awk -v b="$c >>> configfiles:maquina" -v e="$e" 'index($0,b)==1{skip=1;next} index($0,e)==1{skip=0;next} !skip' "$f" >"$tmp"
-	[ -n "$body" ] && printf '%s\n%s\n%s\n' "$b" "$body" "$e" >>"$tmp"
+	awk -v b="$c >>> configfiles:maquina" -v e="$fim" 'index($0,b)==1{skip=1;next} index($0,e)==1{skip=0;next} !skip' "$f" >"$tmp"
+	[ -n "$body" ] && printf '%s\n%s\n%s\n' "$ini" "$body" "$fim" >>"$tmp"
 	mv "$tmp" "$f"
 }
 
@@ -419,7 +419,7 @@ do_maquina() {
 	# Segredos: nunca no repositório, sempre no ~/.secrets via `segredo`
 	local seg="$DOTFILES/bin/segredo" s
 	for s in ANTHROPIC_API_KEY GITLAB_TOKEN; do
-		if "$seg" ls | grep -qx "$s"; then ok "segredo $s já salvo"
+		if grep -qx "$s" <<<"$("$seg" ls)"; then ok "segredo $s já salvo"
 		elif ask_yn "Salvar $s agora (fica só em ~/.secrets)?" n; then "$seg" set "$s"; fi
 	done
 	ok "mais segredos depois: segredo set NOME · segredo ls · segredo check"
@@ -572,7 +572,7 @@ do_apps() {
 		esac
 		run sudo systemctl enable --now docker 2>/dev/null || true
 	fi
-	if [ "$DRY" = 0 ] && ! id -nG | grep -qw docker; then run sudo usermod -aG docker "$USER" && ok "você entrou no grupo docker (vale a partir do próximo login)"; fi
+	if [ "$DRY" = 0 ] && ! grep -qw docker <<<"$(id -nG)"; then run sudo usermod -aG docker "$USER" && ok "você entrou no grupo docker (vale a partir do próximo login)"; fi
 
 	warn "sem versão pra Linux: Claude (app), Dia, Notion e Office (use no navegador), Roblox, Visual Studio, League of Legends e Muse Hub"
 }
