@@ -95,30 +95,76 @@ if ($Somente) {
   $desconhecidos = $quero | Where-Object { $q = $_; -not ($itens | Where-Object { $_.Id -eq $q -or $_.Acao -eq $q }) }
   if ($desconhecidos) { Write-Host "Ignorando itens desconhecidos: $($desconhecidos -join ', ')" -ForegroundColor Yellow }
 } elseif (-not $Tudo) {
+  # Menu com setas: rosa no seletor, estrela verde nos marcados, nome em ciano, categoria em amarelo
+  $cur = 0
+  $temTecla = $true
+  try { [void][Console]::KeyAvailable } catch { $temTecla = $false }
   while ($true) {
     Clear-Host
-    Write-Host "configfiles - instalador do Windows`n" -ForegroundColor Cyan
+    Write-Host ""
+    Write-Host "   * .* " -ForegroundColor Magenta -NoNewline
+    Write-Host "configfiles" -ForegroundColor White -NoNewline
+    Write-Host " *. *" -ForegroundColor Magenta
+    Write-Host "   " -NoNewline
+    Write-Host " ana " -ForegroundColor Black -BackgroundColor Green -NoNewline
+    Write-Host " windows " -ForegroundColor White -BackgroundColor DarkCyan -NoNewline
+    Write-Host " *." -ForegroundColor Yellow
     $catAnterior = ''
     for ($i = 0; $i -lt $itens.Count; $i++) {
-      if ($itens[$i].Cat -ne $catAnterior) { Write-Host ""; $catAnterior = $itens[$i].Cat }
-      $marca = if ($sel[$i]) { '[x]' } else { '[ ]' }
-      $cor = if ($sel[$i]) { 'Green' } else { 'Gray' }
-      Write-Host ("  {0} {1,3}  {2,-9} {3}" -f $marca, ($i + 1), $itens[$i].Cat, $itens[$i].Nome) -ForegroundColor $cor
-    }
-    Write-Host "`n  Numeros marcam/desmarcam (ex: 3 5 10-14) | nome da categoria (ex: Jogos) | a = todos | n = nenhum"
-    Write-Host "  Enter = instalar | q = sair"
-    $r = Read-Host "  >"
-    if ($r -eq '') { break }
-    switch -Regex ($r) {
-      '^q$' { exit 0 }
-      '^a$' { for ($i = 0; $i -lt $sel.Count; $i++) { $sel[$i] = $true } }
-      '^n$' { for ($i = 0; $i -lt $sel.Count; $i++) { $sel[$i] = $false } }
-      '^[A-Za-z].+' {
-        $idx = @(0..($itens.Count - 1) | Where-Object { $itens[$_].Cat -like "$r*" })
-        $todasMarcadas = -not ($idx | Where-Object { -not $sel[$_] })
-        foreach ($i in $idx) { $sel[$i] = -not $todasMarcadas }
+      if ($itens[$i].Cat -ne $catAnterior) {
+        Write-Host ""
+        Write-Host ("   * {0} *" -f $itens[$i].Cat) -ForegroundColor Yellow
+        $catAnterior = $itens[$i].Cat
       }
-      default { foreach ($n in (Read-Numeros $r)) { $sel[$n - 1] = -not $sel[$n - 1] } }
+      # so a linha do cursor ganha fundo (alguns terminais nao informam a cor de fundo padrao)
+      $bg = if ($i -eq $cur) { @{ BackgroundColor = 'DarkGray' } } else { @{} }
+      if ($i -eq $cur) { Write-Host " > " -ForegroundColor Magenta @bg -NoNewline } else { Write-Host "   " -NoNewline }
+      if ($sel[$i]) { Write-Host ([char]0x2605 + " ") -ForegroundColor Green @bg -NoNewline }
+      else { Write-Host ([char]0x2606 + " ") -ForegroundColor DarkGray @bg -NoNewline }
+      $corNome = if ($sel[$i]) { 'Cyan' } else { 'Gray' }
+      Write-Host ("{0,3} {1}" -f ($i + 1), $itens[$i].Nome) -ForegroundColor $corNome @bg
+    }
+    Write-Host ""
+    if ($temTecla) {
+      Write-Host "   setas" -ForegroundColor Magenta -NoNewline; Write-Host " mover  " -ForegroundColor DarkGray -NoNewline
+      Write-Host "espaco" -ForegroundColor Magenta -NoNewline; Write-Host " marcar  " -ForegroundColor DarkGray -NoNewline
+      Write-Host "a" -ForegroundColor Magenta -NoNewline; Write-Host " todos  " -ForegroundColor DarkGray -NoNewline
+      Write-Host "n" -ForegroundColor Magenta -NoNewline; Write-Host " nenhum  " -ForegroundColor DarkGray -NoNewline
+      Write-Host "c" -ForegroundColor Magenta -NoNewline; Write-Host " categoria  " -ForegroundColor DarkGray -NoNewline
+      Write-Host "enter" -ForegroundColor Green -NoNewline; Write-Host " instalar  " -ForegroundColor DarkGray -NoNewline
+      Write-Host "q" -ForegroundColor Magenta -NoNewline; Write-Host " sair" -ForegroundColor DarkGray
+      $k = [Console]::ReadKey($true)
+      switch ($k.Key) {
+        'UpArrow'   { $cur = ($cur - 1 + $itens.Count) % $itens.Count }
+        'DownArrow' { $cur = ($cur + 1) % $itens.Count }
+        'Spacebar'  { $sel[$cur] = -not $sel[$cur] }
+        'Enter'     { break }
+        'A'         { for ($i = 0; $i -lt $sel.Count; $i++) { $sel[$i] = $true } }
+        'N'         { for ($i = 0; $i -lt $sel.Count; $i++) { $sel[$i] = $false } }
+        'C'         {
+          $idx = @(0..($itens.Count - 1) | Where-Object { $itens[$_].Cat -eq $itens[$cur].Cat })
+          $todas = -not ($idx | Where-Object { -not $sel[$_] })
+          foreach ($i in $idx) { $sel[$i] = -not $todas }
+        }
+        'Q'         { exit 0 }
+      }
+      if ($k.Key -eq 'Enter') { break }
+    } else {
+      # Console sem teclas (ex.: saida redirecionada): numeros como antes
+      Write-Host "   Numeros marcam/desmarcam (ex: 3 5 10-14) | nome da categoria | a | n | Enter instala | q sai" -ForegroundColor DarkGray
+      $r = Read-Host "   >"
+      if ($r -eq '') { break }
+      switch -Regex ($r) {
+        '^q$' { exit 0 }
+        '^a$' { for ($i = 0; $i -lt $sel.Count; $i++) { $sel[$i] = $true } }
+        '^n$' { for ($i = 0; $i -lt $sel.Count; $i++) { $sel[$i] = $false } }
+        '^[A-Za-z].+' {
+          $idx = @(0..($itens.Count - 1) | Where-Object { $itens[$_].Cat -like "$r*" })
+          $todas = -not ($idx | Where-Object { -not $sel[$_] })
+          foreach ($i in $idx) { $sel[$i] = -not $todas }
+        }
+        default { foreach ($n in (Read-Numeros $r)) { $sel[$n - 1] = -not $sel[$n - 1] } }
+      }
     }
   }
 }
@@ -139,11 +185,11 @@ if ($apps.Count) {
     pause; exit 1
   }
   foreach ($a in $apps) {
-    Write-Host "`n==> $($a.Nome)" -ForegroundColor Cyan
+    Write-Host ("`n  " + [char]0x2605 + " $($a.Nome) *.") -ForegroundColor Magenta
     # Ja instalado? Pula.
     winget list --id $a.Id -e --accept-source-agreements *> $null
     if ($LASTEXITCODE -eq 0) {
-      Write-Host "  ja instalado, pulando" -ForegroundColor Green
+      Write-Host "    ja instalado, pulando" -ForegroundColor Green
     } else {
       winget install --id $a.Id -e --silent --accept-package-agreements --accept-source-agreements
       # -1978335189 = ja instalado; -1978335135 = ja instalado (versao mais nova)
@@ -167,10 +213,10 @@ if ($apps.Count) {
 }
 
 foreach ($e in ($escolhidos | Where-Object { $_.Acao })) {
+  Write-Host ("`n  " + [char]0x2605 + " $($e.Nome) *.") -ForegroundColor Magenta
   switch ($e.Acao) {
 
     'ai' {
-      Write-Host "`n==> CLIs de IA (npm)" -ForegroundColor Cyan
       Update-Path
       if (Get-Command npm -ErrorAction SilentlyContinue) {
         $faltam = @('@openai/codex', '@github/copilot') | Where-Object { -not (npm ls -g --depth=0 $_ 2>$null | Select-String ([regex]::Escape($_))) }
@@ -182,13 +228,11 @@ foreach ($e in ($escolhidos | Where-Object { $_.Acao })) {
     }
 
     'dia' {
-      Write-Host "`n==> Dia" -ForegroundColor Cyan
       Write-Host "  O Dia ainda nao tem pacote oficial no winget; abrindo a pagina de download (precisa do Windows 11)." -ForegroundColor Yellow
       Start-Process 'https://www.diabrowser.com/'
     }
 
     'wsl' {
-      Write-Host "`n==> WSL + Ubuntu" -ForegroundColor Cyan
       $distros = (wsl.exe -l -q 2>$null) -replace "`0", '' | Where-Object { $_ }
       if ($distros -match 'Ubuntu') {
         Write-Host "  Ubuntu ja instalado no WSL. Atualizando o WSL..." -ForegroundColor Green
@@ -204,7 +248,6 @@ foreach ($e in ($escolhidos | Where-Object { $_.Acao })) {
     }
 
     'dotfiles' {
-      Write-Host "`n==> Configfiles no WSL" -ForegroundColor Cyan
       if ($script:precisaReiniciar) {
         Write-Host "  O WSL acabou de ser instalado: reinicie, abra o Ubuntu uma vez e rode este instalador de novo so com este item." -ForegroundColor Yellow
         $falhas += 'Configfiles no WSL (falta reiniciar)'
@@ -219,7 +262,6 @@ foreach ($e in ($escolhidos | Where-Object { $_.Acao })) {
     }
 
     'nas' {
-      Write-Host "`n==> NAS" -ForegroundColor Cyan
       $nasHost = Read-Host "  Endereco do NAS (IP da rede, nome na rede ou nome no Tailscale)"
       if (-not $nasHost) { $falhas += 'NAS (sem endereco)'; break }
       $nasUser = Read-Host "  Usuario do NAS [$env:USERNAME]"
@@ -251,11 +293,12 @@ foreach ($e in ($escolhidos | Where-Object { $_.Acao })) {
   }
 }
 
-Write-Host "`n========================================"
+Write-Host ""
 if ($falhas.Count) {
-  Write-Host "Nao instalaram (rode de novo ou instale pelo site):" -ForegroundColor Yellow
-  $falhas | ForEach-Object { Write-Host "  - $_" }
+  Write-Host "   * quase la *" -ForegroundColor Yellow
+  $falhas | ForEach-Object { Write-Host "   x $_" -ForegroundColor Red }
+  Write-Host "   rode de novo depois de resolver: o que ja foi instalado e pulado" -ForegroundColor DarkGray
 } else {
-  Write-Host "Tudo instalado." -ForegroundColor Green
+  Write-Host ("   " + [char]0x2605 + " .* pronto! *. " + [char]0x2605) -ForegroundColor Green
 }
-if ($script:precisaReiniciar) { Write-Host "`nReinicie o computador pra terminar de instalar o WSL." -ForegroundColor Yellow }
+if ($script:precisaReiniciar) { Write-Host "`n   Reinicie o computador pra terminar de instalar o WSL." -ForegroundColor Yellow }

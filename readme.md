@@ -74,8 +74,8 @@ powershell -ExecutionPolicy Bypass -File $env:TEMP\instalar.ps1
 
 Ou baixe o repositório e dê dois cliques em `windows\INSTALAR.cmd`.
 
-O menu separa por categoria (Dev, Internet, Trabalho, Mídia, Jogos, Utilitários, Sistema). Dá pra digitar números
-(`3 5 10-14`), o nome da categoria (`Jogos`) pra marcar/desmarcar tudo dela, `a` (todos) ou `n` (nenhum).
+O menu separa por categoria (Dev, Internet, Trabalho, Mídia, Jogos, Utilitários, Sistema): **↑↓** movem, **espaço** marca,
+`c` marca/desmarca a categoria inteira, `a` todos, `n` nenhum, **Enter** instala.
 
 **2. Reinicie** se o WSL tiver acabado de ser instalado. Depois abra **Ubuntu** no menu Iniciar e crie seu usuário.
 
@@ -134,7 +134,7 @@ O **Node LTS avulso** existe no menu, mas vem desmarcado: use ele *ou* o nvm, n�
 ~/configfiles/install.sh -y --only base      # aceita as perguntas com a resposta padrão
 ```
 
-No menu: digite os números pra marcar/desmarcar (`3 5 7`), `a` marca tudo, `n` desmarca tudo, **Enter** instala, `q` sai.
+No menu: **↑↓** (ou `j`/`k`) mexem o seletor rosa, **espaço** marca ★ / desmarca ☆, os números `1`–`9` vão direto no item, `a` marca tudo, `n` desmarca tudo, **Enter** instala, `q` sai.
 
 No final ele mostra um resumo do que não deu certo. Resolva e rode de novo: o que já foi instalado é pulado.
 
