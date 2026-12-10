@@ -6,6 +6,7 @@
 #   ./install.sh --only node,ai   instala só esses itens
 #   ./install.sh --list           mostra os itens
 #   ./install.sh --dry-run        mostra o que faria, sem fazer nada
+#   ./install.sh --doctor         confere links, programas, fonte e segredos (não muda nada)
 #
 # Pode rodar de novo quantas vezes quiser: o que já existe é pulado.
 
@@ -96,7 +97,7 @@ ensure_brew() {
 pkg_installed() { # o pacote já está instalado?
 	case "$PM" in
 		brew) brew list --versions "${1##*/}" >/dev/null 2>&1 || brew list --cask --versions "${1##*/}" >/dev/null 2>&1 ;;
-		apt) dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q "install ok installed" ;;
+		apt) grep -q "install ok installed" <<<"$(dpkg-query -W -f='${Status}' "$1" 2>/dev/null)" ;;
 		dnf) rpm -q "$1" >/dev/null 2>&1 ;;
 		pacman) pacman -Qi "$1" >/dev/null 2>&1 ;;
 		*) return 1 ;;
@@ -167,10 +168,26 @@ ITENS=(
 	"tailscale|Tailscale (acesso ao NAS fora de casa)|macos linux|0|casa"
 	"ratty|Terminal Ratty (GPU, via cargo) + JetBrainsMono Nerd Font|macos linux|0|terminal"
 )
-item_field() { local IFS='|'; read -r -a f <<<"$1"; echo "${f[$2]}"; }
+item_field() { local IFS='|' campos; read -r -a campos <<<"$1"; echo "${campos[$2]}"; }
 item_ok_here() { [[ " $(item_field "$1" 2) " == *" $OS "* ]]; }
 
 # ================= INSTALAÇÕES =================
+
+# Arquivos do repositório → onde eles aparecem no home (item dotfiles e --doctor)
+LINKS=(
+	"bash/bashrc|$HOME/.bashrc"
+	"bash/bash_profile|$HOME/.bash_profile"
+	"git/gitconfig|$HOME/.gitconfig"
+	"git/gitignore_global|$HOME/.gitignore_global"
+	"vim/vimrc|$HOME/.vimrc"
+	"vim/init.vim|$HOME/.config/nvim/init.vim"
+	"editors/editorconfig|$HOME/.editorconfig"
+	"tmux/tmux.conf|$HOME/.tmux.conf"
+	"terminal/ratty.toml|$HOME/.config/ratty/ratty.toml"
+	"editors/spacemacs|$HOME/.spacemacs"
+	"bin/nas|$HOME/.local/bin/nas"
+	"bin/segredo|$HOME/.local/bin/segredo"
+)
 
 do_dotfiles() {
 	step "Dotfiles"
@@ -187,18 +204,8 @@ do_dotfiles() {
 		run mkdir -p "$(dirname "$dst")"
 		run ln -s "$src" "$dst" && ok "$dst → $1"
 	}
-	link bash/bashrc            "$HOME/.bashrc"
-	link bash/bash_profile      "$HOME/.bash_profile"
-	link git/gitconfig          "$HOME/.gitconfig"
-	link git/gitignore_global   "$HOME/.gitignore_global"
-	link vim/vimrc              "$HOME/.vimrc"
-	link vim/init.vim           "$HOME/.config/nvim/init.vim"
-	link editors/editorconfig   "$HOME/.editorconfig"
-	link tmux/tmux.conf         "$HOME/.tmux.conf"
-	link terminal/ratty.toml    "$HOME/.config/ratty/ratty.toml"
-	link editors/spacemacs      "$HOME/.spacemacs"
-	link bin/nas                "$HOME/.local/bin/nas"
-	link bin/segredo            "$HOME/.local/bin/segredo"
+	local l
+	for l in "${LINKS[@]}"; do link "${l%%|*}" "${l#*|}"; done
 
 	# Config local do git (fora do repositório)
 	if [ ! -f "$HOME/.gitconfig.local" ]; then
@@ -240,7 +247,8 @@ do_base() {
 			fi ;;
 		apt)
 			pkg_install git git-lfs curl wget ca-certificates gnupg unzip zip build-essential \
-				vim neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy gh glab bind9-dnsutils
+				vim neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy gh glab bind9-dnsutils \
+				wl-clipboard xclip
 			# diff-so-fancy não está no apt do Ubuntu 24.04: vai pelo npm se tiver Node
 			if ! has diff-so-fancy; then
 				load_nvm 2>/dev/null || true
@@ -248,10 +256,11 @@ do_base() {
 			fi ;;
 		dnf)
 			pkg_install git git-lfs curl wget gnupg2 unzip zip gcc make \
-				vim-enhanced neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch gh glab bind-utils ;;
+				vim-enhanced neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch gh glab bind-utils \
+				wl-clipboard xclip ;;
 		pacman)
 			pkg_install git git-lfs curl wget gnupg unzip zip base-devel \
-				vim neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy github-cli glab bind ;;
+				vim neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy github-cli glab bind wl-clipboard xclip ;;
 	esac
 }
 
@@ -326,11 +335,11 @@ do_ai() {
 # put_block arquivo "conteúdo" [prefixo de comentário]
 put_block() {
 	local f="$1" body="$2" c="${3:-#}" tmp
-	local b="$c >>> configfiles:maquina (gerado pelo install.sh; edite rodando o item maquina)" e="$c <<< configfiles:maquina"
+	local ini="$c >>> configfiles:maquina (gerado pelo install.sh; edite rodando o item maquina)" fim="$c <<< configfiles:maquina"
 	touch "$f"
 	tmp="$(mktemp)"
-	awk -v b="$c >>> configfiles:maquina" -v e="$e" 'index($0,b)==1{skip=1;next} index($0,e)==1{skip=0;next} !skip' "$f" >"$tmp"
-	[ -n "$body" ] && printf '%s\n%s\n%s\n' "$b" "$body" "$e" >>"$tmp"
+	awk -v b="$c >>> configfiles:maquina" -v e="$fim" 'index($0,b)==1{skip=1;next} index($0,e)==1{skip=0;next} !skip' "$f" >"$tmp"
+	[ -n "$body" ] && printf '%s\n%s\n%s\n' "$ini" "$body" "$fim" >>"$tmp"
 	mv "$tmp" "$f"
 }
 
@@ -351,10 +360,17 @@ do_maquina() {
 	local gl="$HOME/.gitconfig.local" v
 
 	# Git: identidade desta máquina (ex.: e-mail do trabalho) sobrescreve a do repositório
-	v="$(ask_text "Nome no git nesta máquina" "$(git config -f "$gl" user.name || git config user.name || echo "")")"
-	[ -n "$v" ] && git config -f "$gl" user.name "$v"
-	v="$(ask_text "E-mail no git nesta máquina" "$(git config -f "$gl" user.email || git config user.email || echo "")")"
-	[ -n "$v" ] && git config -f "$gl" user.email "$v" && ok "git: $v"
+	# Com -y não dá pra perguntar: só mantém o que já estiver no .gitconfig.local
+	# (nunca copia pra cá a identidade do repositório).
+	if [ "$YES" = 1 ]; then
+		v="$(git config -f "$gl" user.email || true)"
+		if [ -n "$v" ]; then ok "git: $v (do ~/.gitconfig.local)"; else warn "git: sem e-mail próprio desta máquina; rode o item maquina sem -y pra definir"; fi
+	else
+		v="$(ask_text "Nome no git nesta máquina" "$(git config -f "$gl" user.name || git config user.name || echo "")")"
+		[ -n "$v" ] && git config -f "$gl" user.name "$v"
+		v="$(ask_text "E-mail no git nesta máquina" "$(git config -f "$gl" user.email || git config user.email || echo "")")"
+		[ -n "$v" ] && git config -f "$gl" user.email "$v" && ok "git: $v"
+	fi
 
 	# GitLab: o glab guarda o login e entrega pro git (nada de token no gitconfig)
 	if has glab; then
@@ -374,6 +390,13 @@ do_maquina() {
 			git config -f "$gl" --add "credential.$h.helper" "!$(command -v gh) auth git-credential"
 		done
 		ok "git usa o login do gh no github.com (se precisar: gh auth login)"
+	fi
+
+	# Com -y, os arquivos locais ficam como estão (responder "não" a tudo apagaria
+	# o que você já tinha escolhido)
+	if [ "$YES" = 1 ]; then
+		ok "~/.bashrc.local e ~/.spacemacs.local.el mantidos (rode sem -y pra mudar)"
+		return
 	fi
 
 	# ~/.bashrc.local
@@ -396,7 +419,7 @@ do_maquina() {
 	# Segredos: nunca no repositório, sempre no ~/.secrets via `segredo`
 	local seg="$DOTFILES/bin/segredo" s
 	for s in ANTHROPIC_API_KEY GITLAB_TOKEN; do
-		if "$seg" ls | grep -qx "$s"; then ok "segredo $s já salvo"
+		if grep -qx "$s" <<<"$("$seg" ls)"; then ok "segredo $s já salvo"
 		elif ask_yn "Salvar $s agora (fica só em ~/.secrets)?" n; then "$seg" set "$s"; fi
 	done
 	ok "mais segredos depois: segredo set NOME · segredo ls · segredo check"
@@ -549,7 +572,7 @@ do_apps() {
 		esac
 		run sudo systemctl enable --now docker 2>/dev/null || true
 	fi
-	if [ "$DRY" = 0 ] && ! id -nG | grep -qw docker; then run sudo usermod -aG docker "$USER" && ok "você entrou no grupo docker (vale a partir do próximo login)"; fi
+	if [ "$DRY" = 0 ] && ! grep -qw docker <<<"$(id -nG)"; then run sudo usermod -aG docker "$USER" && ok "você entrou no grupo docker (vale a partir do próximo login)"; fi
 
 	warn "sem versão pra Linux: Claude (app), Dia, Notion e Office (use no navegador), Roblox, Visual Studio, League of Legends e Muse Hub"
 }
@@ -729,9 +752,45 @@ EOF
 	fi
 }
 
+
+# ---------- --doctor: só confere, não instala nem muda nada ----------
+doctor() {
+	local probs=0 l src dst t
+	bad() { err "$1"; probs=$((probs + 1)); }
+	step "Links do repositório"
+	for l in "${LINKS[@]}"; do
+		src="$DOTFILES/${l%%|*}"; dst="${l#*|}"
+		if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then ok "${dst/#$HOME/\~}"
+		elif [ -e "$dst" ]; then bad "${dst/#$HOME/\~} existe mas não é link pro repositório (item dotfiles)"
+		else bad "${dst/#$HOME/\~} não existe (item dotfiles)"; fi
+	done
+	step "Programas"
+	for t in git curl vim nvim tmux rg fzf jq gh glab starship node uv cargo claude; do
+		has "$t" && ok "$t" || bad "$t não encontrado"
+	done
+	if [ "$OS" = macos ]; then has pbcopy && ok "pbcopy" || bad "pbcopy não encontrado"
+	elif has wl-copy || has xclip; then ok "área de transferência: $(has wl-copy && echo wl-copy || echo xclip)"
+	else bad "sem wl-copy nem xclip: copiar no tmux não chega na área de transferência"; fi
+	step "Terminal"
+	if has fc-list; then
+		[ "$(fc-list 2>/dev/null | grep -ci "JetBrainsMono Nerd")" -gt 0 ] && ok "JetBrainsMono Nerd Font" || bad "falta a JetBrainsMono Nerd Font (item prompt): ícones do prompt viram quadradinho"
+	fi
+	infocmp tmux-256color >/dev/null 2>&1 && ok "terminfo tmux-256color" || bad "sem terminfo tmux-256color (pacote ncurses-term)"
+	step "Esta máquina"
+	if git config -f "$HOME/.gitconfig.local" user.email >/dev/null 2>&1; then ok "e-mail do git: $(git config -f "$HOME/.gitconfig.local" user.email)"
+	else bad "sem e-mail desta máquina no ~/.gitconfig.local (item maquina)"; fi
+	if [ -x "$DOTFILES/bin/segredo" ]; then
+		"$DOTFILES/bin/segredo" check | while read -r line; do printf '    %s\n' "$line"; done
+		[ "$("$DOTFILES/bin/segredo" check | grep -c "✗")" -gt 0 ] && probs=$((probs + 1))
+	fi
+	echo
+	if [ "$probs" -eq 0 ]; then printf '   %s★ tudo certo ★%s\n' "$NEON$B" "$R"; return 0; fi
+	printf '   %s%s coisa(s) pra arrumar acima%s\n' "$YLW$B" "$probs" "$R"; return 1
+}
+
 # ================= MENU =================
 
-usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; }
 
 list_items() {
 	local i
@@ -805,6 +864,7 @@ while [ $# -gt 0 ]; do
 		--dry-run) DRY=1 ;;
 		-y|--yes) YES=1 ;;
 		--list) list_items; exit 0 ;;
+		--doctor) doctor; exit $? ;;
 		-h|--help) usage; exit 0 ;;
 		*) err "opção desconhecida: $1"; usage; exit 1 ;;
 	esac

@@ -22,7 +22,7 @@ source "$CONF"
 cmd="${1:-status}"; shift || true
 shares="${*:-$NAS_SHARES}"
 
-is_mounted() { mount | grep -q " on $(cd "$1" 2>/dev/null && pwd -P) "; }
+is_mounted() { grep -q " on $(cd "$1" 2>/dev/null && pwd -P) " <<<"$(mount)"; }
 
 mount_one() {
 	local s="$1" dir="$NAS_MOUNT/$1"

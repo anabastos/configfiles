@@ -19,6 +19,15 @@ family = "JetBrainsMono Nerd Font"
 style = "Regular"
 size = 16
 
+# Além dos atalhos de fábrica (Ctrl+Alt+C / Ctrl+Alt+V copiam e colam, Alt+PageUp
+# rola), Ctrl+Shift+C / Ctrl+Shift+V como nos outros terminais. Dentro do tmux,
+# copie selecionando com o mouse: o tmux manda pra área de transferência.
+[bindings]
+keys = [
+  { key = "C", with = "Control | Shift", action = "Copy" },
+  { key = "V", with = "Control | Shift", action = "Paste" },
+]
+
 [terminal]
 scrollback = 10000
 

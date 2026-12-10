@@ -160,6 +160,7 @@ O **Node LTS avulso** existe no menu, mas vem desmarcado: use ele *ou* o nvm, n�
 ~/configfiles/install.sh --only node,ai      # só esses, sem menu
 ~/configfiles/install.sh --all               # tudo que existe pra este sistema
 ~/configfiles/install.sh --dry-run           # mostra o que faria, sem fazer nada
+~/configfiles/install.sh --doctor            # confere links, programas, fonte, área de transferência e segredos
 ~/configfiles/install.sh -y --only base      # aceita as perguntas com a resposta padrão
 ```
 
@@ -266,14 +267,19 @@ Exemplo de `~/.gitconfig.local` com assinatura:
 
 O bashrc usa o **Starship** com o tema de [`prompt/starship.toml`](prompt) e mostra a arte de `prompt/art.txt`
 ao abrir o terminal. Se algum dos dois não existir, ele só pula.
-A arte só aparece no primeiro terminal: nem em painel do tmux nem em shell aberto dentro de outro.
+A arte sai com um arco-íris que corre e faíscas piscando por meio segundo e para colorida (`prompt/art.sh`;
+`ART_FRAMES=0` no `~/.bashrc.local` desliga a animação). Só aparece no primeiro terminal: nem em painel do tmux nem
+em shell aberto dentro de outro.
 No fim do prompt fica um `λ`: verde se o último comando deu certo, rosa se falhou.
 
 ## tmux
 
 `~/.tmux.conf` usa `TERM=tmux-256color` dentro do tmux (nunca o nome do terminal de fora, tipo `ratty`), liga
-truecolor, mouse, Esc sem atraso pro vim, painéis novos na mesma pasta e `Ctrl-h/j/k/l` andando entre painéis do tmux e
-janelas do vim. `prefixo r` recarrega a config.
+truecolor, mouse, Esc sem atraso pro vim e painéis novos na mesma pasta. `prefixo h/j/k/l` anda entre painéis (o
+`Ctrl-h/j/k/l` sem prefixo fica pro bash: apagar, limpar a tela, apagar até o fim). `prefixo r` recarrega a config.
+
+Copiar e colar no Ratty com tmux: selecione com o mouse, que o tmux copia pra área de transferência do sistema
+(precisa de `wl-copy` ou `xclip`, que o item `base` instala); cole com `Ctrl+Shift+V` ou `Ctrl+Alt+V`.
 
 Quem abre o tmux é o **Ratty** (`[shell]` no `terminal/ratty.toml`): toda janela do Ratty entra na sessão `default`, e
 os outros terminais (editor, ssh) ficam com um bash normal. Pra abrir o tmux sozinho em qualquer terminal, ponha
@@ -308,6 +314,13 @@ branches já mergeadas, nunca a main/master), `git amend`, `git reb 3` (rebase d
 ---
 
 ## Atualizar, desfazer e problemas comuns
+
+**Conferir uma máquina:** `./install.sh --doctor` lista o que falta (links, programas, Nerd Font, terminfo do tmux,
+wl-copy/xclip, e-mail do git, tokens soltos) sem mudar nada.
+
+**CI:** cada push e PR roda `.github/workflows/check.yml`: sintaxe e shellcheck dos scripts, TOML do Starship e do
+Ratty, o tmux.conf carregando, procura de token no repo, o instalador em `--dry-run --all` em Ubuntu, Fedora, Arch e
+macOS, e os links de verdade num Linux limpo abrindo um shell sem erro.
 
 **Atualizar tudo:**
 ```sh
