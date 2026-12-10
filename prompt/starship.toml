@@ -37,7 +37,7 @@ $character\
 show_always = true
 style_user = "bg:#39FF14 fg:#000000"
 style_root = "bg:#39FF14 fg:#000000"
-format = '[ ☣$user ]($style)'
+format = '[ 󰂤 $user ]($style)'  # 󰂤 = nf-md-biohazard (Nerd Font); o ☣ virava emoji colorido e ficava por cima do nome
 disabled = false
 
 # An alternative to the username module which displays a symbol that
