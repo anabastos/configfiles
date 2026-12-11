@@ -122,6 +122,7 @@ ou abra o Ubuntu e rode o comando do [Ubuntu](#ubuntu--debian).
 | Mídia | TIDAL, Spotify, VLC, OBS, Audacity, LMMS, MuseScore 4, Muse Hub |
 | Jogos | Steam, Roblox, Roblox Studio, osu!lazer, League of Legends |
 | Utilitários | 7-Zip, WizTree |
+| Terminal | **Starship** + **Clink** e o mesmo prompt do WSL no PowerShell e no cmd: tema rosa e verde, arte de arco-íris no PowerShell e a fonte JetBrainsMono Nerd Font no Windows Terminal |
 | Sistema | **Hardware** (detecta a placa de vídeo e confere os drivers), WSL + Ubuntu, configfiles dentro do WSL, mapear o NAS (desmarcado por padrão) |
 
 **Item Hardware:** mostra a placa de vídeo, a versão e a data do driver, e avisa se o driver tem mais de 6 meses.

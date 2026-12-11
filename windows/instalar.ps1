@@ -71,6 +71,10 @@ $itens = @(
   @{ Cat='Utilit.';   Nome='7-Zip';                      Id='7zip.7zip';                              Padrao=$true }
   @{ Cat='Utilit.';   Nome='WizTree';                    Id='AntibodySoftware.WizTree';               Padrao=$true }
   # Especiais
+  # Terminal do Windows com o mesmo prompt do WSL
+  @{ Cat='Terminal';  Nome='Starship (prompt)';          Id='Starship.Starship';                      Padrao=$true }
+  @{ Cat='Terminal';  Nome='Clink (deixa o cmd usar o Starship)'; Id='chrisant996.Clink';            Padrao=$true }
+  @{ Cat='Terminal';  Nome='Prompt bonito no PowerShell e no cmd (tema, arte e fonte)'; Acao='promptwin'; Padrao=$true }
   @{ Cat='Sistema';   Nome='Hardware: detecta placa de video e confere drivers'; Acao='hardware';    Padrao=$true }
   @{ Cat='Sistema';   Nome='WSL + Ubuntu';               Acao='wsl';                                  Padrao=$true }
   @{ Cat='Sistema';   Nome='Configfiles no WSL (roda o install.sh dentro do Ubuntu)'; Acao='dotfiles'; Padrao=$true }
@@ -347,6 +351,109 @@ foreach ($e in ($escolhidos | Where-Object { $_.Acao })) {
         Write-Host "    Abrindo a pagina oficial do driver (baixe e instale ANTES de ligar a M-Track no USB)." -ForegroundColor Yellow
         Start-Process 'https://m-audio.com/support/download/drivers/m-track-solo-and-duo-windows-driver-v1.0.3'
       }
+    }
+
+    'promptwin' {
+      $raw = 'https://raw.githubusercontent.com/anabastos/configfiles/master'
+      $cfg = Join-Path $HOME '.config'
+      $dir = Join-Path $cfg 'configfiles'
+      New-Item -ItemType Directory -Force -Path $dir | Out-Null
+
+      # Tema e arte do repositorio (o Starship le ~/.config/starship.toml por padrao)
+      try {
+        Invoke-WebRequest -UseBasicParsing "$raw/prompt/starship.toml" -OutFile (Join-Path $cfg 'starship.toml')
+        Invoke-WebRequest -UseBasicParsing "$raw/prompt/art.txt" -OutFile (Join-Path $dir 'art.txt')
+        Write-Host "    tema e arte baixados em $cfg" -ForegroundColor Green
+      } catch { $falhas += 'Prompt: nao consegui baixar o tema do GitHub'; break }
+
+      # PowerShell so roda o perfil se a politica permitir (padrao do Windows: bloqueado)
+      $pol = Get-ExecutionPolicy -Scope CurrentUser
+      if ($pol -eq 'Undefined' -or $pol -eq 'Restricted') {
+        Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force
+        Write-Host "    PowerShell liberado pra rodar o seu perfil (RemoteSigned, so no seu usuario)" -ForegroundColor Gray
+      }
+
+      $bloco = @'
+# >>> configfiles (gerado pelo instalar.ps1; rode o item de novo pra atualizar)
+function Show-ConfigfilesArt {
+  $f = Join-Path $HOME '.config\configfiles\art.txt'
+  if (-not (Test-Path $f)) { return }
+  $lines = @(Get-Content $f -Encoding UTF8)
+  if (-not $env:WT_SESSION) { $lines | ForEach-Object { Write-Host $_ }; return }
+  $e = [char]27; $frames = 10; $rnd = New-Object System.Random
+  $sb = New-Object System.Text.StringBuilder
+  try {
+    [Console]::CursorVisible = $false
+    for ($fr = 0; $fr -le $frames; $fr++) {
+      [void]$sb.Clear()
+      if ($fr -gt 0) { [void]$sb.Append("$e[$($lines.Count)A") }
+      $spark = $fr -lt $frames
+      for ($y = 0; $y -lt $lines.Count; $y++) {
+        $line = $lines[$y]
+        for ($x = 0; $x -lt $line.Length; $x++) {
+          $c = $line[$x]
+          if ($c -eq ' ') { [void]$sb.Append(' '); continue }
+          if ($spark -and $rnd.NextDouble() -lt 0.035) { [void]$sb.Append("$e[1;38;2;255;255;255m$c$e[22m"); continue }
+          $t = 0.07 * (($x + 1) + 2 * ($y + 1)) + $fr * 0.45
+          $r = [int]([math]::Sin($t) * 127 + 128); $g = [int]([math]::Sin($t + 2.094) * 127 + 128); $b = [int]([math]::Sin($t + 4.189) * 127 + 128)
+          [void]$sb.Append("$e[38;2;$r;$g;${b}m$c")
+        }
+        [void]$sb.Append("$e[0m$e[K`n")
+      }
+      [Console]::Write($sb.ToString())
+      if ($spark) { Start-Sleep -Milliseconds 40 }
+    }
+  } finally { [Console]::Write("$e[0m"); [Console]::CursorVisible = $true }
+}
+if ($Host.Name -eq 'ConsoleHost') {
+  Show-ConfigfilesArt
+  Write-Host ([char]0x0F3C + ' ' + [char]0x3064 + ' ' + [char]0x25D5 + '_' + [char]0x25D5 + ' ' + [char]0x0F3D + [char]0x3064 + ' Bem vinda Ana Linda <3')
+}
+if (Get-Command starship -ErrorAction SilentlyContinue) { Invoke-Expression (&starship init powershell) }
+# <<< configfiles
+'@
+
+      # Coloca o bloco no perfil do Windows PowerShell e do PowerShell 7, trocando o anterior
+      $docs = [Environment]::GetFolderPath('MyDocuments')
+      foreach ($pasta in 'WindowsPowerShell', 'PowerShell') {
+        $perfil = Join-Path $docs "$pasta\Microsoft.PowerShell_profile.ps1"
+        New-Item -ItemType Directory -Force -Path (Split-Path $perfil) | Out-Null
+        $atual = if (Test-Path $perfil) { Get-Content $perfil -Raw -Encoding UTF8 } else { '' }
+        if ($null -eq $atual) { $atual = '' }
+        $atual = [regex]::Replace($atual, '(?s)# >>> configfiles.*?# <<< configfiles\r?\n?', '')
+        $novo = $atual.TrimEnd() + "`r`n`r`n" + $bloco + "`r`n"
+        [IO.File]::WriteAllText($perfil, $novo.TrimStart(), (New-Object System.Text.UTF8Encoding($true)))
+      }
+      Write-Host "    perfil do PowerShell atualizado (arte + Starship)" -ForegroundColor Green
+
+      # cmd: o Clink carrega scripts .lua dessa pasta
+      $clink = Join-Path $env:LOCALAPPDATA 'clink'
+      New-Item -ItemType Directory -Force -Path $clink | Out-Null
+      Set-Content -Path (Join-Path $clink 'starship.lua') -Value "load(io.popen('starship init cmd'):read(`"*a`"))()" -Encoding ASCII
+      Write-Host "    cmd usa o Starship pelo Clink" -ForegroundColor Green
+
+      # Windows Terminal: fonte com os icones em todos os perfis
+      $wt = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json'
+      $fonteOk = $false
+      if (Test-Path $wt) {
+        try {
+          $json = Get-Content $wt -Raw -Encoding UTF8 | ConvertFrom-Json
+          if ($json.profiles -and $json.profiles.PSObject.Properties['defaults']) {
+            Copy-Item $wt "$wt.bak-configfiles" -Force
+            $d = $json.profiles.defaults
+            if (-not $d.PSObject.Properties['font']) { $d | Add-Member -NotePropertyName font -NotePropertyValue ([pscustomobject]@{}) }
+            if ($d.font.PSObject.Properties['face']) { $d.font.face = 'JetBrainsMono Nerd Font' }
+            else { $d.font | Add-Member -NotePropertyName face -NotePropertyValue 'JetBrainsMono Nerd Font' }
+            [IO.File]::WriteAllText($wt, ($json | ConvertTo-Json -Depth 64), (New-Object System.Text.UTF8Encoding($false)))
+            $fonteOk = $true
+            Write-Host "    Windows Terminal usando JetBrainsMono Nerd Font (backup em settings.json.bak-configfiles)" -ForegroundColor Green
+          }
+        } catch { }
+      }
+      if (-not $fonteOk) {
+        Write-Host "    Escolha a fonte na mao: Windows Terminal > Configuracoes > Padroes > Aparencia > Tipo de fonte > JetBrainsMono Nerd Font" -ForegroundColor Yellow
+      }
+      Write-Host "    Abra uma janela nova do PowerShell ou do cmd pra ver." -ForegroundColor Gray
     }
 
     'dia' {
