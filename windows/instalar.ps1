@@ -3,7 +3,7 @@
 #
 #   instalar.ps1            menu pra escolher
 #   instalar.ps1 -Tudo      instala tudo que vem marcado
-#   instalar.ps1 -Lista     so mostra os itens
+#   instalar.ps1 -Lista     mostra os itens com o codigo de cada um (o que vai no -Somente)
 #   instalar.ps1 -Somente "Git.Git,wsl,dotfiles"   so esses (Id do winget ou acao), sem menu
 
 param([switch]$Tudo, [switch]$Lista, [string]$Somente)
@@ -83,7 +83,8 @@ $itens = @(
 
 function Show-Lista {
   for ($i = 0; $i -lt $itens.Count; $i++) {
-    "{0,3}  {1,-9} {2}" -f ($i + 1), $itens[$i].Cat, $itens[$i].Nome
+    $codigo = if ($itens[$i].Id) { $itens[$i].Id } else { $itens[$i].Acao }
+    "{0,3}  {1,-9} {2,-38} {3}" -f ($i + 1), $itens[$i].Cat, $codigo, $itens[$i].Nome
   }
 }
 if ($Lista) { Show-Lista; exit 0 }

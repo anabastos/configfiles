@@ -772,7 +772,14 @@ doctor() {
 	elif has wl-copy || has xclip; then ok "área de transferência: $(has wl-copy && echo wl-copy || echo xclip)"
 	else bad "sem wl-copy nem xclip: copiar no tmux não chega na área de transferência"; fi
 	step "Terminal"
-	if has fc-list; then
+	if [ "$OS" = wsl ]; then
+		# No WSL quem desenha a tela é o Windows Terminal: a fonte tem que estar no Windows
+		if compgen -G "/mnt/c/Windows/Fonts/JetBrainsMonoNerd*" >/dev/null || compgen -G "/mnt/c/Users/*/AppData/Local/Microsoft/Windows/Fonts/JetBrainsMonoNerd*" >/dev/null; then
+			ok "JetBrainsMono Nerd Font (instalada no Windows)"
+		else
+			bad "falta a JetBrainsMono Nerd Font no Windows (instalar.ps1, item da fonte): ícones do prompt viram quadradinho"
+		fi
+	elif has fc-list; then
 		[ "$(fc-list 2>/dev/null | grep -ci "JetBrainsMono Nerd")" -gt 0 ] && ok "JetBrainsMono Nerd Font" || bad "falta a JetBrainsMono Nerd Font (item prompt): ícones do prompt viram quadradinho"
 	fi
 	infocmp tmux-256color >/dev/null 2>&1 && ok "terminfo tmux-256color" || bad "sem terminfo tmux-256color (pacote ncurses-term)"

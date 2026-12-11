@@ -1,102 +1,358 @@
 # configfiles
 
 Meus dotfiles (bash, git, vim, Spacemacs, Starship) e instaladores pra deixar uma máquina pronta do zero.
-Funciona em **macOS**, **Linux** (Ubuntu/Debian, Fedora e Arch) e **Windows** (programas pelo winget + terminal no WSL).
+Funciona em **Windows** (programas pelo winget + terminal no WSL), **Linux** (Ubuntu/Debian, Fedora, Arch) e **macOS**.
+Todos os instaladores podem rodar de novo quantas vezes quiser: o que já está instalado é pulado.
 
-> 📖 **Guia interativo:** abra [`docs/index.html`](docs/index.html) no navegador. Você escolhe o sistema,
-> marca o que quer instalar e ele monta os comandos pra copiar.
+> 📖 **Guia interativo:** [`docs/index.html`](docs/index.html): escolha o sistema, marque o que quer e copie os comandos.
+
+**Guia completo de cada sistema** (tudo que dá pra fazer, cada comando explicado e tudo que é instalado e como):
+
+| [🪟 Windows](docs/windows.md) | [🐧 WSL](docs/wsl.md) | [🐧 Linux](docs/linux.md) | [🍎 Mac](docs/mac.md) |
+|:-:|:-:|:-:|:-:|
+| winget, drivers, NAS, prompt do PowerShell/cmd | Ubuntu ou Arch no Windows | Ubuntu, Fedora, Arch | Homebrew |
+
+Abaixo, as receitas rápidas de cada sistema.
+
+## Índice
+
+- [1. Windows](#1-windows)
+   - [1.1 Instalar tudo num Windows novo](#11-instalar-tudo-num-windows-novo)
+   - [1.2 Aplicar só o prompt no PowerShell e no cmd](#12-aplicar-só-o-prompt-no-powershell-e-no-cmd)
+   - [1.3 Instalar só alguns programas](#13-instalar-só-alguns-programas)
+   - [1.4 Conferir placa de vídeo e drivers](#14-conferir-placa-de-vídeo-e-drivers)
+   - [1.5 Mapear o NAS como unidades M:, P: e B:](#15-mapear-o-nas-como-unidades-m-p-e-b)
+   - [1.6 Atualizar o Windows](#16-atualizar-o-windows)
+- [2. WSL (Linux dentro do Windows)](#2-wsl-linux-dentro-do-windows)
+   - [2.1 Instalar o WSL com Ubuntu](#21-instalar-o-wsl-com-ubuntu)
+   - [2.2 Instalar o WSL com Arch](#22-instalar-o-wsl-com-arch)
+   - [2.3 Aplicar os configfiles no WSL](#23-aplicar-os-configfiles-no-wsl)
+   - [2.4 Atualizar o WSL depois de um merge](#24-atualizar-o-wsl-depois-de-um-merge)
+   - [2.5 NAS no WSL](#25-nas-no-wsl)
+   - [2.6 Onde rodar cada coisa](#26-onde-rodar-cada-coisa)
+- [3. Linux (Ubuntu, Fedora, Arch)](#3-linux-ubuntu-fedora-arch)
+   - [3.1 Instalar tudo num Linux novo](#31-instalar-tudo-num-linux-novo)
+   - [3.2 Aplicar só os dotfiles (bash, git, vim, tmux)](#32-aplicar-só-os-dotfiles-bash-git-vim-tmux)
+   - [3.3 Placa de vídeo e driver](#33-placa-de-vídeo-e-driver)
+   - [3.4 NAS no Linux](#34-nas-no-linux)
+   - [3.5 Atualizar o Linux](#35-atualizar-o-linux)
+- [4. Mac](#4-mac)
+   - [4.1 Instalar tudo num Mac novo](#41-instalar-tudo-num-mac-novo)
+   - [4.2 Instalar os apps e a parte de música](#42-instalar-os-apps-e-a-parte-de-música)
+   - [4.3 Atualizar o Mac](#43-atualizar-o-mac)
+- [5. Em qualquer sistema com bash (Mac, Linux, WSL)](#5-em-qualquer-sistema-com-bash-mac-linux-wsl)
+   - [5.1 Conferir se está tudo certo](#51-conferir-se-está-tudo-certo)
+   - [5.2 Instalar ou refazer só um item](#52-instalar-ou-refazer-só-um-item)
+   - [5.3 Configurar esta máquina (e-mail do git, logins)](#53-configurar-esta-máquina-e-mail-do-git-logins)
+   - [5.4 Guardar um token ou chave](#54-guardar-um-token-ou-chave)
+   - [5.5 Desfazer](#55-desfazer)
+
+**Referência** (consulta): [O que dá pra instalar](#o-que-dá-pra-instalar) · [Usando o instalador](#usando-o-instalador) · [NAS (Portello Labs)](#nas-portello-labs) · [Coisas de cada máquina (fora do repositório)](#coisas-de-cada-máquina-fora-do-repositório) · [Vim](#vim) · [Spacemacs](#spacemacs) · [Prompt](#prompt) · [tmux](#tmux) · [Atalhos do terminal](#atalhos-do-terminal) · [Problemas comuns e CI](#problemas-comuns-e-ci) · [Como o repositório está organizado](#como-o-repositório-está-organizado)
 
 ---
 
-## Sumário
+## 1. Windows
 
-- [Instalação rápida](#instalação-rápida)
-  - [macOS](#macos) · [Ubuntu / Debian](#ubuntu--debian) · [Fedora](#fedora) · [Arch](#arch) · [Windows + WSL](#windows--wsl)
-- [O que dá pra instalar](#o-que-dá-pra-instalar)
-- [Usando o instalador](#usando-o-instalador)
-- [Depois de instalar](#depois-de-instalar)
-- [NAS (Portello Labs)](#nas-portello-labs)
-- [Coisas de cada máquina (fora do repositório)](#coisas-de-cada-máquina-fora-do-repositório)
-- [Vim](#vim) · [Spacemacs](#spacemacs) · [Prompt](#prompt)
-- [Atalhos do terminal](#atalhos-do-terminal)
-- [Atualizar, desfazer e problemas comuns](#atualizar-desfazer-e-problemas-comuns)
-- [Como o repositório está organizado](#como-o-repositório-está-organizado)
+### 1.1 Instalar tudo num Windows novo
 
----
-
-## Instalação rápida
-
-Todos os instaladores **podem rodar de novo quantas vezes quiser**: o que já estiver instalado é pulado.
-
-### macOS
-
-1. Abra o **Terminal**.
-2. Rode:
-   ```sh
-   bash -c "$(curl -fsSL https://raw.githubusercontent.com/anabastos/configfiles/master/bootstrap.sh)"
-   ```
-   Se for a primeira vez, o macOS pede pra instalar as *Ferramentas de Linha de Comando do Xcode*. Aceite e rode o comando de novo.
-3. Marque o que quer no menu e aperte **Enter**. O Homebrew é instalado sozinho se faltar.
-4. Pra ter os apps (Chrome, Dia, Claude, VS Code, TIDAL, Spotify…), marque também o item **`macapps`**.
-5. Feche e abra o Terminal. No iTerm2/Terminal, escolha a fonte **JetBrainsMono Nerd Font**.
-
-### Ubuntu / Debian
-
-```sh
-sudo apt update && sudo apt install -y curl
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/anabastos/configfiles/master/bootstrap.sh)"
-```
-
-Testado no Ubuntu 24.04. O que não existir no apt da sua versão (ex.: `fastfetch`) é só avisado e pulado.
-
-### Fedora
-
-```sh
-sudo dnf install -y curl
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/anabastos/configfiles/master/bootstrap.sh)"
-```
-
-### Arch
-
-```sh
-sudo pacman -S --needed curl
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/anabastos/configfiles/master/bootstrap.sh)"
-```
-
-### Windows + WSL
-
-**1. Programas do Windows.** Abra o **PowerShell** e rode:
+**Onde:** PowerShell
 
 ```powershell
 irm https://raw.githubusercontent.com/anabastos/configfiles/master/windows/instalar.ps1 -OutFile $env:TEMP\instalar.ps1
 powershell -ExecutionPolicy Bypass -File $env:TEMP\instalar.ps1
 ```
 
-Ou baixe o repositório e dê dois cliques em `windows\INSTALAR.cmd`.
+Abre o menu (↑↓ movem, **espaço** marca, `c` marca a categoria, **Enter** instala). Os marcados já são o setup completo:
+programas, Música, Terminal, Hardware, WSL + Ubuntu e os configfiles dentro do WSL.
+Sem PowerShell à mão: baixe o repositório e dê dois cliques em `windows\INSTALAR.cmd`.
+Se instalou o WSL agora, **reinicie** e siga [2.3](#23-aplicar-os-configfiles-no-wsl).
 
-O menu separa por categoria (Dev, Internet, Trabalho, Mídia, Jogos, Utilitários, Sistema): **↑↓** movem, **espaço** marca,
-`c` marca/desmarca a categoria inteira, `a` todos, `n` nenhum, **Enter** instala.
+### 1.2 Aplicar só o prompt no PowerShell e no cmd
 
-**Só o prompt bonito no PowerShell e no cmd** (sem instalar o resto): no PowerShell, rode
+**Onde:** PowerShell
 
 ```powershell
 irm https://raw.githubusercontent.com/anabastos/configfiles/master/windows/instalar.ps1 -OutFile $env:TEMP\instalar.ps1
 powershell -ExecutionPolicy Bypass -File $env:TEMP\instalar.ps1 -Somente "Starship.Starship,chrisant996.Clink,DEVCOM.JetBrainsMonoNerdFont,promptwin"
 ```
 
-Isso instala o Starship, o Clink e a fonte, coloca o tema do repositório em `~/.config/starship.toml`, põe a arte e o
-Starship no perfil do PowerShell (5.1 e 7), liga o Starship no cmd e troca a fonte do Windows Terminal. Depois, abra uma
-janela nova do PowerShell ou do cmd. Pra atualizar o tema quando ele mudar no repositório, rode o mesmo comando de novo:
-o que já está instalado é pulado e o bloco do perfil é trocado, não duplicado.
+Instala Starship, Clink e a fonte; põe tema, arte e Starship no perfil do PowerShell (5.1 e 7), liga o cmd e troca a fonte
+do Windows Terminal. Abra uma **janela nova**. Rodar de novo atualiza o tema sem duplicar nada.
 
-**2. Reinicie** se o WSL tiver acabado de ser instalado. Depois abra **Ubuntu** no menu Iniciar e crie seu usuário.
+### 1.3 Instalar só alguns programas
 
-**3. Terminal (dentro do WSL).** Rode o instalador do Windows de novo, só com o item *Configfiles no WSL*,
-ou abra o Ubuntu e rode o comando do [Ubuntu](#ubuntu--debian).
+**Onde:** PowerShell
 
-**4. Fonte.** No Windows Terminal: *Configurações → Ubuntu → Aparência → Tipo de fonte → JetBrainsMono Nerd Font*.
+```powershell
+irm https://raw.githubusercontent.com/anabastos/configfiles/master/windows/instalar.ps1 -OutFile $env:TEMP\instalar.ps1
+powershell -ExecutionPolicy Bypass -File $env:TEMP\instalar.ps1 -Lista
+```
+
+O `-Lista` mostra cada item com o código. Depois passe os códigos separados por vírgula:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File $env:TEMP\instalar.ps1 -Somente "AlphaTheta.rekordbox,Soulseek.SoulseekQt"
+```
+
+### 1.4 Conferir placa de vídeo e drivers
+
+**Onde:** PowerShell
+
+```powershell
+irm https://raw.githubusercontent.com/anabastos/configfiles/master/windows/instalar.ps1 -OutFile $env:TEMP\instalar.ps1
+powershell -ExecutionPolicy Bypass -File $env:TEMP\instalar.ps1 -Somente "hardware"
+```
+
+Mostra a placa de vídeo, a versão e a data do driver (amarelo se tiver mais de 6 meses), abre o app ou a página certa
+(NVIDIA, AMD, Intel), confere a placa-mãe e os equipamentos de áudio e lista dispositivos com erro de driver.
+
+### 1.5 Mapear o NAS como unidades M:, P: e B:
+
+**Onde:** PowerShell
+
+```powershell
+irm https://raw.githubusercontent.com/anabastos/configfiles/master/windows/instalar.ps1 -OutFile $env:TEMP\instalar.ps1
+powershell -ExecutionPolicy Bypass -File $env:TEMP\instalar.ps1 -Somente "nas"
+```
+
+Pergunta o endereço (`192.168.15.9`, sem `http://`) e o usuário; a senha fica no Gerenciador de Credenciais.
+
+### 1.6 Atualizar o Windows
+
+**Onde:** PowerShell
+
+```powershell
+winget upgrade --all
+```
+
+Pra pegar itens novos do repositório, rode o [1.1](#11-instalar-tudo-num-windows-novo) de novo: o que já está instalado é pulado.
+
+## 2. WSL (Linux dentro do Windows)
+
+### 2.1 Instalar o WSL com Ubuntu
+
+**Onde:** PowerShell
+
+```powershell
+wsl --install -d Ubuntu
+```
+
+Reinicie se pedir, abra **Ubuntu** no menu Iniciar e crie usuário e senha (a senha é a do `sudo`). Siga o [2.3](#23-aplicar-os-configfiles-no-wsl).
+
+### 2.2 Instalar o WSL com Arch
+
+**Onde:** PowerShell
+
+```powershell
+wsl --install archlinux
+```
+
+O Arch abre como **root** e sem `sudo`. **Onde:** no Arch (como root), crie seu usuário (troque `ana`):
+
+```bash
+pacman -Syu --needed sudo vim
+useradd -m -G wheel ana && passwd ana
+echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/wheel
+printf '[user]\ndefault=ana\n' >> /etc/wsl.conf
+```
+
+**Onde:** PowerShell: `wsl --terminate archlinux`. Abra o Arch de novo (o prompt vira `$`) e siga o [2.3](#23-aplicar-os-configfiles-no-wsl).
+Não rode o instalador como root: ele configuraria a pasta do root, não a sua.
+
+### 2.3 Aplicar os configfiles no WSL
+
+**Onde:** terminal do WSL
+
+```bash
+sudo apt update && sudo apt install -y git curl        # Ubuntu
+sudo pacman -Syu --needed git curl                     # Arch
+git clone https://github.com/anabastos/configfiles ~/configfiles
+~/configfiles/install.sh
+exec bash -l
+```
+
+Os itens marcados no menu bastam. A fonte é a do Windows Terminal: o [1.2](#12-aplicar-só-o-prompt-no-powershell-e-no-cmd) já
+troca pra JetBrainsMono Nerd Font.
+
+### 2.4 Atualizar o WSL depois de um merge
+
+**Onde:** terminal do WSL
+
+```bash
+cd ~/configfiles && git pull && ./install.sh
+exec bash -l
+./install.sh --doctor
+```
+
+Se o `git pull` reclamar de *local changes*: `git status` e `git restore <arquivo>` no que você mexeu na mão.
+
+### 2.5 NAS no WSL
+
+**Onde:** terminal do WSL
+
+```bash
+~/configfiles/install.sh --only nas
+nas mount && nas status
+```
+
+| Pergunta | Resposta |
+|---|---|
+| Endereço | `192.168.15.9` (sem `http://`) |
+| Pastas do NAS | Enter (`sharedmusic projects backup`: são nomes, não caminhos) |
+| Montar em | Enter (`~/nas`) |
+| Montar ao ligar (fstab)? | **não** no WSL |
+
+Se o NAS já estiver mapeado no Windows ([1.5](#15-mapear-o-nas-como-unidades-m-p-e-b)), ele aparece em `/mnt/m`, `/mnt/p` e `/mnt/b`.
+
+### 2.6 Onde rodar cada coisa
+
+| Pra quê | Onde |
+|---|---|
+| Vim, Neovim, Spacemacs, git, Claude Code, linguagens | **WSL** (o Emacs abre em janela própria) |
+| Ableton, rekordbox, jogos, apps | Windows |
+| Arquivos do NAS | Windows (`M:`, `P:`, `B:`) ou WSL (`~/nas`) |
+
+- Projetos **dentro do Linux** (`~/code/...`): em `/mnt/c` ou `~/nas` git e editores ficam lentos.
+- Arquivos do WSL pelo Explorador: `\\wsl$\archlinux\home\ana` (ou `\\wsl$\Ubuntu\home\...`).
+- `win` vai pra sua pasta do Windows; `code .` abre no VS Code do Windows.
+- O git do WSL usa o login do GitHub salvo no Windows: não pede senha no `push`.
+
+## 3. Linux (Ubuntu, Fedora, Arch)
+
+### 3.1 Instalar tudo num Linux novo
+
+**Onde:** terminal
+
+```bash
+sudo apt update && sudo apt install -y curl    # Ubuntu / Debian
+sudo dnf install -y curl                       # Fedora
+sudo pacman -S --needed curl                   # Arch
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/anabastos/configfiles/master/bootstrap.sh)"
+```
+
+O `bootstrap.sh` instala o git, clona em `~/configfiles` e abre o menu. Depois: `exec bash -l` e escolha a fonte
+**JetBrainsMono Nerd Font** no terminal.
+
+### 3.2 Aplicar só os dotfiles (bash, git, vim, tmux)
+
+**Onde:** terminal
+
+```bash
+~/configfiles/install.sh --only dotfiles,maquina
+exec bash -l
+```
+
+### 3.3 Placa de vídeo e driver
+
+**Onde:** terminal
+
+```bash
+~/configfiles/install.sh --only hardware
+```
+
+NVIDIA: instala o driver oficial (Ubuntu, Fedora ou Arch) e pede reinício. AMD/Intel: Mesa e Vulkan atualizados. Confere firmware (fwupd).
+
+### 3.4 NAS no Linux
+
+**Onde:** terminal
+
+```bash
+~/configfiles/install.sh --only nas
+nas mount
+```
+
+Mesmas respostas do [2.5](#25-nas-no-wsl); aqui pode responder **sim** ao fstab pra montar ao ligar.
+
+### 3.5 Atualizar o Linux
+
+**Onde:** terminal
+
+```bash
+cd ~/configfiles && git pull && ./install.sh
+update                     # alias: apt / dnf / pacman, conforme a distro
+./install.sh --doctor
+```
+
+## 4. Mac
+
+### 4.1 Instalar tudo num Mac novo
+
+**Onde:** Terminal
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/anabastos/configfiles/master/bootstrap.sh)"
+```
+
+Na primeira vez o macOS pede as *Ferramentas de Linha de Comando do Xcode*: aceite e rode de novo. O Homebrew instala sozinho.
+Depois: `exec bash -l` e a fonte **JetBrainsMono Nerd Font** no Terminal/iTerm2.
+
+### 4.2 Instalar os apps e a parte de música
+
+**Onde:** Terminal
+
+```bash
+~/configfiles/install.sh --only macapps,musica
+```
+
+`macapps` instala tudo do [`setup/Brewfile`](setup/Brewfile); `musica` instala Ableton Live Suite, rekordbox e SoulseekQt.
+
+### 4.3 Atualizar o Mac
+
+**Onde:** Terminal
+
+```bash
+cd ~/configfiles && git pull && ./install.sh
+brew update && brew upgrade
+./install.sh --doctor
+```
+
+## 5. Em qualquer sistema com bash (Mac, Linux, WSL)
+
+### 5.1 Conferir se está tudo certo
+
+```bash
+~/configfiles/install.sh --doctor
+```
+
+Só confere (não muda nada): links, programas, fonte, terminfo do tmux, área de transferência, e-mail do git e tokens soltos.
+✦/✓ = certo; ✗ = falta, e a linha diz qual item resolve.
+
+### 5.2 Instalar ou refazer só um item
+
+```bash
+~/configfiles/install.sh --list                  # itens deste sistema
+~/configfiles/install.sh --only node,python      # só esses
+~/configfiles/install.sh --dry-run --only rust   # mostra o que faria
+```
+
+### 5.3 Configurar esta máquina (e-mail do git, logins)
+
+```bash
+gh auth login              # GitHub
+glab auth login            # GitLab, se usar
+~/configfiles/install.sh --only maquina
+```
+
+Grava só em `~/.gitconfig.local`, `~/.bashrc.local` e `~/.spacemacs.local.el` (fora do repositório).
+
+### 5.4 Guardar um token ou chave
+
+```bash
+segredo set ANTHROPIC_API_KEY     # pede o valor sem mostrar
+segredo ls
+segredo check
+```
+
+A chave da API do Claude se cria em [platform.claude.com/settings/keys](https://platform.claude.com/settings/keys) e é cobrada
+à parte da assinatura. Só o chat do gptel no Emacs usa; o `claude` e o agent-shell usam o login normal.
+
+### 5.5 Desfazer
+
+Os arquivos que existiam antes dos links estão em `~/.dotfiles-backup/<data>/`. Copie de volta o que quiser.
 
 ---
+
+# Referência
 
 ## O que dá pra instalar
 
@@ -183,17 +439,6 @@ No final ele mostra um resumo do que não deu certo. Resolva e rode de novo: o q
 
 ---
 
-## Depois de instalar
-
-- Abra um terminal novo (ou `exec bash -l`).
-- **Git:** edite `~/.gitconfig.local` pra ligar a assinatura de commits (veja [abaixo](#coisas-de-cada-máquina-fora-do-repositório)).
-- **Vim:** na primeira vez que abrir, os plugins são baixados sozinhos.
-- **Spacemacs:** na primeira vez que abrir o Emacs, ele baixa os pacotes (demora uns minutos). Depois rode `SPC f e v` pra validar o `.spacemacs`.
-- **Claude Code:** rode `claude` e faça login.
-- **GitHub CLI:** `gh auth login`.
-
----
-
 ## NAS (Portello Labs)
 
 Pastas compartilhadas do NAS: `sharedmusic`, `projects` e `backup`.
@@ -214,6 +459,13 @@ nas umount
 | Mac | Chaves (Keychain). O primeiro `nas mount` pergunta e oferece salvar |
 | Linux / WSL | `~/.config/nas/credentials`, só você lê (permissão 600). Dá pra montar sozinho ao ligar (o instalador oferece adicionar no `/etc/fstab`) |
 | Windows | Gerenciador de Credenciais. As pastas viram as unidades `M:` (música), `P:` (projetos) e `B:` (backup) |
+
+Na pergunta **"Pastas do NAS"** vão só os **nomes** das pastas lá no NAS (`sharedmusic projects backup`), não um caminho.
+**"Montar em"** é a pasta deste computador onde o NAS aparece (`~/nas`). O instalador recusa caminhos como `\\wsl$\...`.
+
+**No WSL:** responda **não** ao `/etc/fstab` e use `nas mount` quando precisar (se o NAS estiver desligado, o WSL demora
+pra abrir). Se o NAS já estiver mapeado no Windows (`M:`, `P:`, `B:`), ele também aparece no WSL em `/mnt/m`, `/mnt/p`,
+`/mnt/b`, sem precisar do `nas mount`.
 
 **Fora de casa:** instale o Tailscale (item `tailscale`, ou o do Windows) e use o nome do NAS no Tailscale como endereço.
 
@@ -267,6 +519,8 @@ Exemplo de `~/.gitconfig.local` com assinatura:
 - `Ctrl-P` busca arquivos, `Ctrl-F` busca texto (ripgrep). `Espaço 2` abre o NERDTree, `Espaço 1` o Tagbar.
 - `H` / `L` vão pro começo / fim da linha. `Espaço c` copia pra área de transferência, `Espaço v` cola.
 - Snippets próprios ficam em [`vim/snippets/`](vim/snippets).
+- O **Neovim** usa a mesma config e os mesmos plugins (`~/.config/nvim/init.vim` só carrega o `~/.vimrc`).
+- O **WakaTime** só carrega se o `~/.wakatime.cfg` tiver uma `api_key` (ou com `WAKATIME_API_KEY`); sem chave, nada aparece.
 
 ## Spacemacs
 
@@ -274,7 +528,11 @@ Exemplo de `~/.gitconfig.local` com assinatura:
 - **agent-shell** pra usar o Claude Code dentro do Emacs:
   `M-x agent-shell-anthropic-start-claude-code`.
 - **elcord** mostra no Discord o que você está editando.
-- Fonte Victor Mono (com Fira Code de reserva).
+- Fonte Victor Mono (com Fira Code de reserva). No WSL a fonte do Emacs tem que estar **dentro do Linux** (o Emacs do WSL
+  não enxerga as fontes do Windows); sem ela ele usa a padrão.
+- **Chave da API do Claude** (só pro chat do gptel no Emacs): crie em [platform.claude.com/settings/keys](https://platform.claude.com/settings/keys)
+  (*Create key*) e guarde com `segredo set ANTHROPIC_API_KEY`. A API é cobrada à parte da assinatura do Claude.
+  O agent-shell e o `claude` no terminal usam o login normal da sua conta, sem chave.
 
 ## Prompt
 
@@ -326,19 +584,23 @@ branches já mergeadas, nunca a main/master), `git amend`, `git reb 3` (rebase d
 
 ---
 
-## Atualizar, desfazer e problemas comuns
+## Problemas comuns e CI
 
 **Conferir uma máquina:** `./install.sh --doctor` lista o que falta (links, programas, Nerd Font, terminfo do tmux,
 wl-copy/xclip, e-mail do git, tokens soltos) sem mudar nada.
 
 **CI:** cada push e PR roda `.github/workflows/check.yml`: sintaxe e shellcheck dos scripts, TOML do Starship e do
 Ratty, o tmux.conf carregando, procura de token no repo, o instalador em `--dry-run --all` em Ubuntu, Fedora, Arch e
-macOS, e os links de verdade num Linux limpo abrindo um shell sem erro.
+macOS, os links de verdade num Linux limpo abrindo um shell sem erro e, num Windows de verdade, a sintaxe do
+`instalar.ps1` no PowerShell 5.1 e 7, o `-Lista` e o bloco do perfil mostrando a arte.
 
 **Atualizar tudo:**
 ```sh
-cd ~/configfiles && git pull && ./install.sh
+cd ~/configfiles && git pull && ./install.sh   # Mac, Linux e WSL; depois: exec bash -l e ./install.sh --doctor
 ```
+
+No Windows, rode de novo o `instalar.ps1` (o que já está instalado é pulado). Só o prompt do PowerShell/cmd: o comando
+com `-Somente` de [Windows + WSL](#windows--wsl).
 
 **Desfazer os links:** os arquivos antigos estão em `~/.dotfiles-backup/<data>/`. Copie de volta o que quiser.
 
@@ -353,6 +615,10 @@ cd ~/configfiles && git pull && ./install.sh
 | Windows: `winget não encontrado` | atualize o *Instalador de Aplicativo* pela Microsoft Store |
 | Windows: WSL pede reinício | reinicie, abra o Ubuntu uma vez e rode o instalador de novo |
 | Item falhou no meio | rode de novo: o que já foi instalado é pulado |
+| Arch no WSL abre como `root` | normal na primeira vez: crie seu usuário ([Arch no WSL](#arch-no-wsl)) |
+| `git pull` reclama de *local changes* | rode `git status`; pra descartar um arquivo mexido na mão: `git restore <arquivo>` |
+| PowerShell: "execução de scripts foi desabilitada" | rode o item do prompt de novo, ou `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
+| Arte e prompt não aparecem no PowerShell | abra uma janela **nova**; confira se o Starship instalou (`starship --version`) |
 
 ---
 
