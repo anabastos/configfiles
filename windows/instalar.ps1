@@ -431,6 +431,10 @@ if (Get-Command starship -ErrorAction SilentlyContinue) { Invoke-Expression (&st
       $clink = Join-Path $env:LOCALAPPDATA 'clink'
       New-Item -ItemType Directory -Force -Path $clink | Out-Null
       Set-Content -Path (Join-Path $clink 'starship.lua') -Value "load(io.popen('starship init cmd'):read(`"*a`"))()" -Encoding ASCII
+      # garante que o Clink carrega sozinho toda vez que o cmd abre
+      $clinkBat = @("${env:ProgramFiles(x86)}\clink\clink.bat", "$env:ProgramFiles\clink\clink.bat", "$env:LOCALAPPDATA\Programs\clink\clink.bat") | Where-Object { Test-Path $_ } | Select-Object -First 1
+      if ($clinkBat) { & cmd.exe /c "`"$clinkBat`" autorun install" | Out-Null }
+      else { Write-Host "    Clink nao encontrado: instale o item Clink e rode de novo" -ForegroundColor Yellow }
       Write-Host "    cmd usa o Starship pelo Clink" -ForegroundColor Green
 
       # Windows Terminal: fonte com os icones em todos os perfis

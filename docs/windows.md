@@ -231,6 +231,7 @@ Lista gerada a partir do `windows/instalar.ps1`. ✅ = vem marcado no menu.
 | `winget não encontrado` | atualize o *Instalador de Aplicativo* pela Microsoft Store |
 | "execução de scripts foi desabilitada" | rode o [3](#3-prompt-bonito-no-powershell-e-no-cmd) de novo, ou `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | Arte/prompt não aparecem | abra uma janela **nova**; confira `starship --version` |
+| cmd sem o Starship | no cmd: `"%ProgramFiles(x86)%\clink\clink.bat" autorun install` e abra um cmd novo |
 | Ícones viram quadradinhos | Windows Terminal → Configurações → Padrões → Aparência → JetBrainsMono Nerd Font |
 | WSL pede reinício | reinicie, abra o Ubuntu uma vez e rode o instalador de novo |
 | Item falhou no meio | rode de novo: o que já foi instalado é pulado |
