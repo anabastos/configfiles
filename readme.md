@@ -77,6 +77,18 @@ Ou baixe o repositório e dê dois cliques em `windows\INSTALAR.cmd`.
 O menu separa por categoria (Dev, Internet, Trabalho, Mídia, Jogos, Utilitários, Sistema): **↑↓** movem, **espaço** marca,
 `c` marca/desmarca a categoria inteira, `a` todos, `n` nenhum, **Enter** instala.
 
+**Só o prompt bonito no PowerShell e no cmd** (sem instalar o resto): no PowerShell, rode
+
+```powershell
+irm https://raw.githubusercontent.com/anabastos/configfiles/master/windows/instalar.ps1 -OutFile $env:TEMP\instalar.ps1
+powershell -ExecutionPolicy Bypass -File $env:TEMP\instalar.ps1 -Somente "Starship.Starship,chrisant996.Clink,DEVCOM.JetBrainsMonoNerdFont,promptwin"
+```
+
+Isso instala o Starship, o Clink e a fonte, coloca o tema do repositório em `~/.config/starship.toml`, põe a arte e o
+Starship no perfil do PowerShell (5.1 e 7), liga o Starship no cmd e troca a fonte do Windows Terminal. Depois, abra uma
+janela nova do PowerShell ou do cmd. Pra atualizar o tema quando ele mudar no repositório, rode o mesmo comando de novo:
+o que já está instalado é pulado e o bloco do perfil é trocado, não duplicado.
+
 **2. Reinicie** se o WSL tiver acabado de ser instalado. Depois abra **Ubuntu** no menu Iniciar e crie seu usuário.
 
 **3. Terminal (dentro do WSL).** Rode o instalador do Windows de novo, só com o item *Configfiles no WSL*,
