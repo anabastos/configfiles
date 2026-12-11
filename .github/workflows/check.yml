@@ -63,3 +63,36 @@ jobs:
       - uses: actions/checkout@v4
       - name: Instalador em dry-run (tudo)
         run: ./install.sh --dry-run --all -y
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: instalar.ps1 sem erro de sintaxe (Windows PowerShell 5.1 e PowerShell 7)
+        shell: pwsh
+        run: |
+          $ps1 = 'windows/instalar.ps1'
+          foreach ($exe in 'powershell', 'pwsh') {
+            & $exe -NoProfile -Command "`$e=`$null; [void][System.Management.Automation.Language.Parser]::ParseFile('$PWD\$ps1',[ref]`$null,[ref]`$e); if (`$e) { `$e | ForEach-Object { Write-Host `$_ }; exit 1 }"
+            if ($LASTEXITCODE) { throw "erro de sintaxe no $exe" }
+          }
+      - name: -Lista mostra os itens
+        shell: powershell
+        run: |
+          $out = & powershell -NoProfile -ExecutionPolicy Bypass -File windows/instalar.ps1 -Lista
+          $out | Select-Object -First 5
+          if ($out.Count -lt 40) { throw "lista curta demais: $($out.Count)" }
+      - name: Bloco do perfil carrega e mostra a arte (5.1 e 7)
+        shell: pwsh
+        run: |
+          $s = Get-Content windows/instalar.ps1 -Raw -Encoding UTF8
+          $bloco = [regex]::Match($s, "(?s)\`$bloco = @'\r?\n(.*?)\r?\n'@").Groups[1].Value
+          if (-not $bloco) { throw 'bloco do perfil não encontrado' }
+          New-Item -ItemType Directory -Force "$HOME\.config\configfiles" | Out-Null
+          Copy-Item prompt/art.txt "$HOME\.config\configfiles\art.txt"
+          Set-Content "$env:RUNNER_TEMP\perfil.ps1" $bloco -Encoding UTF8
+          foreach ($exe in 'powershell', 'pwsh') {
+            $saida = & $exe -NoProfile -ExecutionPolicy Bypass -Command ". '$env:RUNNER_TEMP\perfil.ps1'; Show-ConfigfilesArt" 2>&1
+            if ($LASTEXITCODE) { $saida; throw "perfil falhou no $exe" }
+            if (($saida | Out-String) -notmatch '#') { $saida; throw "arte não apareceu no $exe" }
+          }
