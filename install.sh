@@ -17,6 +17,9 @@ DRY=0
 USER="${USER:-$(id -un)}"
 YES=0
 
+# O que um item instala o seguinte já enxerga (rustup, uv, lein…), sem abrir outro terminal
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+
 # Versões fixadas (atualize aqui)
 NVM_VERSION="v0.40.6"
 
@@ -105,6 +108,7 @@ pkg_installed() { # o pacote já está instalado?
 }
 
 APT_UPDATED=0
+PACMAN_UPDATED=0
 pkg_install() { # instala só o que falta; os que não existirem na distro só geram aviso
 	[ $# -eq 0 ] && return 0
 	[ "$PM" = brew ] && ensure_brew
@@ -125,7 +129,14 @@ pkg_install() { # instala só o que falta; os que não existirem na distro só g
 				done
 			fi ;;
 		dnf) run sudo dnf install -y --skip-unavailable "$@" || falhou "dnf: $*" ;;
-		pacman) run sudo pacman -S --needed --noconfirm "$@" || falhou "pacman: $*" ;;
+		pacman)
+			# Rolling release: instalar com a lista velha dá 404 ou mistura versões; atualiza tudo uma vez
+			if [ "$PACMAN_UPDATED" = 0 ]; then
+				ok "atualizando o sistema antes de instalar (pacman -Syu)"
+				run sudo pacman -Syu --noconfirm || warn "não consegui atualizar o sistema; tentando instalar assim mesmo"
+				PACMAN_UPDATED=1
+			fi
+			run sudo pacman -S --needed --noconfirm "$@" || falhou "pacman: $*" ;;
 		*) falhou "Não achei gerenciador de pacotes (brew/apt/dnf/pacman)" ;;
 	esac
 }
@@ -150,9 +161,9 @@ load_nvm() {
 # id|descrição|sistemas|marcado por padrão|categoria
 ITENS=(
 	"dotfiles|Dotfiles: liga bashrc, gitconfig, vimrc, tmux etc. (faz backup dos atuais)|macos linux wsl|1|terminal"
-	"maquina|Esta máquina: e-mail do git, glab, Docker, tmux, Discord e segredos (fora do repo)|macos linux wsl|1|terminal"
 	"base|Ferramentas de terminal: git, curl, vim, neovim, ripgrep, fzf, jq, tree, htop…|macos linux wsl|1|terminal"
 	"prompt|Prompt Starship + fonte JetBrainsMono Nerd Font (ícones do tema)|macos linux wsl|1|terminal"
+	"maquina|Esta máquina: e-mail do git, glab, Docker, tmux, Discord e segredos (fora do repo)|macos linux wsl|1|terminal"
 	"node|Node.js LTS via nvm ${NVM_VERSION} + pnpm + bun|macos linux wsl|1|linguagens"
 	"ai|Claude Code (instalador oficial) + ponte ACP pro Emacs|macos linux wsl|1|linguagens"
 	"python|Python 3 + pipx + uv|macos linux wsl|1|linguagens"
@@ -166,7 +177,8 @@ ITENS=(
 	"hardware|Detecta a placa de vídeo e instala/confere o driver|macos linux wsl|1|sistema"
 	"nas|NAS de casa (Portello Labs): monta as pastas compartilhadas + comando \`nas\`|macos linux wsl|0|casa"
 	"tailscale|Tailscale (acesso ao NAS fora de casa)|macos linux|0|casa"
-	"ratty|Terminal Ratty (GPU, via cargo) + JetBrainsMono Nerd Font|macos linux|0|terminal"
+	"ghostty|Terminal Ghostty (rápido e leve, com o tema do repositório)|macos linux|1|terminal"
+	"ratty|Terminal Ratty (GPU; pacman no Arch, cargo nos outros) + JetBrainsMono Nerd Font|macos linux|0|terminal"
 )
 item_field() { local IFS='|' campos; read -r -a campos <<<"$1"; echo "${campos[$2]}"; }
 item_ok_here() { [[ " $(item_field "$1" 2) " == *" $OS "* ]]; }
@@ -183,11 +195,14 @@ LINKS=(
 	"vim/init.vim|$HOME/.config/nvim/init.vim"
 	"editors/editorconfig|$HOME/.editorconfig"
 	"tmux/tmux.conf|$HOME/.tmux.conf"
+	"terminal/ghostty|$HOME/.config/ghostty/config"
 	"terminal/ratty.toml|$HOME/.config/ratty/ratty.toml"
 	"editors/spacemacs|$HOME/.spacemacs"
 	"bin/nas|$HOME/.local/bin/nas"
 	"bin/segredo|$HOME/.local/bin/segredo"
 )
+# zsh como shell padrão no Linux (ex.: Manjaro): liga também o zshrc
+if [ "$OS" != macos ] && [ "$(basename "${SHELL:-}")" = zsh ]; then LINKS+=("zsh/zshrc|$HOME/.zshrc"); fi
 
 do_dotfiles() {
 	step "Dotfiles"
@@ -214,9 +229,6 @@ do_dotfiles() {
 		else
 			{
 				echo "; Config do git só desta máquina (não vai pro repositório)"
-				if has diff-so-fancy; then
-					printf '[core]\n\tpager = diff-so-fancy | less --tabs=4 -RFX\n[interactive]\n\tdiffFilter = diff-so-fancy --patch\n'
-				fi
 				# No WSL, usa o login do GitHub que já está salvo no Windows
 				local gcm="/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"
 				if [ "$OS" = wsl ] && [ -x "$gcm" ]; then
@@ -231,6 +243,16 @@ do_dotfiles() {
 			ok "criado ~/.gitconfig.local (edite pra ligar a assinatura GPG)"
 		fi
 	fi
+}
+
+# Liga o diff-so-fancy no git desta máquina, sem trocar um pager já escolhido
+git_pager() {
+	local gl="$HOME/.gitconfig.local"
+	[ "$DRY" = 0 ] && has diff-so-fancy || return 0
+	git config -f "$gl" core.pager >/dev/null 2>&1 && return 0
+	git config -f "$gl" core.pager 'diff-so-fancy | less --tabs=4 -RFX'
+	git config -f "$gl" interactive.diffFilter 'diff-so-fancy --patch'
+	ok "git usa o diff-so-fancy"
 }
 
 do_base() {
@@ -262,13 +284,14 @@ do_base() {
 			pkg_install git git-lfs curl wget gnupg unzip zip base-devel \
 				vim neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy github-cli glab bind wl-clipboard xclip ;;
 	esac
+	git_pager
 }
 
 do_prompt() {
 	step "Starship"
 	if has starship; then
 		ok "starship já instalado"
-	elif [ "$PM" = brew ]; then
+	elif [ "$PM" = brew ] || [ "$PM" = pacman ]; then
 		pkg_install starship
 	else
 		# -y: sem perguntas; instala em /usr/local/bin
@@ -280,6 +303,7 @@ do_prompt() {
 		macos) ensure_brew; run brew install --cask font-jetbrains-mono-nerd-font || falhou "Nerd Font" ;;
 		wsl) ok "no WSL a fonte é a do Windows Terminal: o windows/INSTALAR.cmd instala e você escolhe ela em Configurações → Perfil → Aparência" ;;
 		linux)
+			if [ "$PM" = pacman ]; then pkg_install ttf-jetbrains-mono-nerd; return; fi
 			local fdir="$HOME/.local/share/fonts/JetBrainsMonoNerd"
 			if [ -d "$fdir" ]; then ok "fonte já instalada"; return; fi
 			run mkdir -p "$fdir"
@@ -311,6 +335,12 @@ do_node() {
 
 	# corepack não vem mais com o Node 25+, então pnpm e bun vão pelo npm
 	npm_install pnpm bun || falhou "pnpm/bun"
+	# O npm 12 bloqueia o postinstall, e sem ele o bun não abre: libera só esses dois
+	local p
+	for p in pnpm bun; do
+		"$p" --version >/dev/null 2>&1 && continue
+		npm install -g --allow-scripts=pnpm,bun "$p" && "$p" --version >/dev/null 2>&1 || falhou "$p instalado, mas não abre"
+	done
 	ok "node $(node -v 2>/dev/null)"
 }
 
@@ -450,8 +480,9 @@ go_tools() { # ferramentas que o vim-go usa
 
 do_go() {
 	step "Go"
-	if [ "$PM" = brew ]; then pkg_install go; go_tools; return; fi
-	# Os pacotes das distros costumam estar velhos; pega a versão oficial
+	# Homebrew e Arch/Manjaro já têm o Go atual; duas versões só confundiriam o PATH
+	if [ "$PM" = brew ] || [ "$PM" = pacman ]; then pkg_install go; go_tools; return; fi
+	# Os pacotes das outras distros costumam estar velhos; pega a versão oficial
 	local ver arch
 	if [ "$DRY" = 1 ]; then run_sh "baixaria a última versão de https://go.dev/dl/ pra /usr/local/go"; return; fi
 	ver="$(curl -fsSL 'https://go.dev/VERSION?m=text' | head -1)" || { falhou "Go: não consegui ver a versão"; return; }
@@ -481,7 +512,11 @@ do_clojure() {
 			case "$PM" in
 				apt) pkg_install default-jdk rlwrap ;;
 				dnf) pkg_install java-latest-openjdk-devel rlwrap ;;
-				pacman) pkg_install jdk-openjdk rlwrap ;;
+				pacman)
+					pkg_install jdk-openjdk rlwrap
+					has clojure || pkg_install clojure
+					has lein || pkg_install leiningen
+					return ;;
 			esac
 			if ! has clojure; then
 				run_sh 'curl -fsSL https://github.com/clojure/brew-install/releases/latest/download/linux-install.sh -o /tmp/clj-install.sh && sudo bash /tmp/clj-install.sh && rm /tmp/clj-install.sh' || falhou "Clojure CLI"
@@ -499,7 +534,7 @@ do_emacs() {
 		brew) ensure_brew; run brew tap d12frosted/emacs-plus; pkg_install emacs-plus ;;
 		apt) pkg_install emacs ;;
 		dnf) pkg_install emacs ;;
-		pacman) pkg_install emacs ;;
+		pacman) pkg_install emacs ttf-fira-code ;;
 	esac
 	# Servidores de linguagem e ferramentas que o .spacemacs usa
 	[ "$DRY" = 1 ] || load_nvm || true
@@ -536,11 +571,33 @@ flatpak_setup() {
 	run sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || { falhou "Flathub"; return 1; }
 	FLATPAK_PRONTO=1
 }
+# App já instalado pela distro (pacman/AUR, apt, dnf)? Então não repete no Flatpak.
+app_nativo() {
+	case "$1" in
+		com.google.Chrome) has google-chrome-stable ;;
+		com.brave.Browser) has brave ;;
+		org.kde.ksudoku) has ksudoku ;;
+		com.visualstudio.code) has code ;;
+		com.discordapp.Discord) has discord ;;
+		org.telegram.desktop) has telegram-desktop || has Telegram ;;
+		com.slack.Slack) has slack ;;
+		us.zoom.Zoom) has zoom ;;
+		org.mozilla.Thunderbird) has thunderbird ;;
+		com.spotify.Client) has spotify ;;
+		com.obsproject.Studio) has obs ;;
+		org.videolan.VLC) has vlc ;;
+		org.audacityteam.Audacity) has audacity ;;
+		com.valvesoftware.Steam) has steam ;;
+		org.keepassxc.KeePassXC) has keepassxc ;;
+		org.gimp.GIMP) has gimp ;;
+		*) return 1 ;;
+	esac
+}
 flatpak_install() { # flatpak_install id "Nome" …
 	flatpak_setup || return
 	local falta=() nomes=() ja=()
 	while [ $# -ge 2 ]; do
-		if [ "$DRY" = 0 ] && flatpak info "$1" >/dev/null 2>&1; then ja+=("$2"); else falta+=("$1"); nomes+=("$2"); fi
+		if app_nativo "$1" || { [ "$DRY" = 0 ] && flatpak info "$1" >/dev/null 2>&1; }; then ja+=("$2"); else falta+=("$1"); nomes+=("$2"); fi
 		shift 2
 	done
 	[ ${#ja[@]} -gt 0 ] && ok "já instalados: ${ja[*]}"
@@ -560,7 +617,8 @@ do_apps() {
 		io.lmms.LMMS "LMMS" org.musescore.MuseScore "MuseScore" \
 		com.valvesoftware.Steam "Steam" sh.ppy.osu "osu!lazer" com.stremio.Stremio "Stremio" \
 		com.getpostman.Postman "Postman" io.beekeeperstudio.Studio "Beekeeper Studio" rest.insomnia.Insomnia "Insomnia" \
-		org.keepassxc.KeePassXC "KeePassXC" org.gimp.GIMP "GIMP" com.transmissionbt.Transmission "Transmission"
+		org.keepassxc.KeePassXC "KeePassXC" org.gimp.GIMP "GIMP" com.transmissionbt.Transmission "Transmission" \
+		com.brave.Browser "Brave" com.yubico.yubioath "Yubico Authenticator" org.kde.ksudoku "KSudoku"
 
 	step "Docker"
 	if has docker; then ok "já instalado"
@@ -620,12 +678,16 @@ do_hardware() {
 						dnf)
 							run_sh 'sudo dnf install -y https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm' \
 								&& pkg_install akmod-nvidia xorg-x11-drv-nvidia-cuda || falhou "driver NVIDIA (RPM Fusion)" ;;
-						pacman) pkg_install nvidia-open nvidia-utils ;;
+						pacman)
+							# Manjaro: o mhwd escolhe o driver certo pro kernel e pra placa híbrida
+							if has mhwd; then run sudo mhwd -a pci nonfree 0300 || falhou "driver NVIDIA (mhwd)"
+							else pkg_install nvidia-open nvidia-utils; fi ;;
 					esac
 					warn "reinicie o computador pro driver NVIDIA carregar"
 				fi
 			fi
-			if grep -qiE 'AMD|ATI|Radeon' <<<"$gpus"; then
+			# Pelo código do fabricante: procurar "ATI" no texto casava com "compATIble"
+			if grep -qE '(VGA|3D|Display).*\[1002:' <<<"$gpus"; then
 				ok "AMD usa o driver amdgpu do próprio kernel; instalando Mesa/Vulkan atualizados"
 				case "$PM" in
 					apt) pkg_install mesa-vulkan-drivers mesa-utils ;;
@@ -633,7 +695,7 @@ do_hardware() {
 					pacman) pkg_install mesa vulkan-radeon ;;
 				esac
 			fi
-			if grep -qi 'Intel' <<<"$gpus"; then
+			if grep -qE '(VGA|3D|Display).*\[8086:' <<<"$gpus"; then
 				ok "Intel usa o driver do próprio kernel; instalando Mesa/Vulkan atualizados"
 				case "$PM" in
 					apt) pkg_install mesa-vulkan-drivers intel-media-va-driver ;;
@@ -658,14 +720,64 @@ do_macapps() {
 	run brew bundle --file "$DOTFILES/setup/Brewfile" || falhou "brew bundle (veja quais falharam acima)"
 }
 
+# kde_terminal Nome comando arquivo.desktop padrão(s/n): oferece como terminal padrão do KDE
+kde_terminal() {
+	has kwriteconfig6 && [ -f "/usr/share/applications/$3" ] || return 0
+	[ "$(kreadconfig6 --file kdeglobals --group General --key TerminalService)" = "$3" ] && { ok "$1 já é o terminal padrão do KDE"; return 0; }
+	ask_yn "Usar o $1 como terminal padrão do KDE?" "$4" || return 0
+	run kwriteconfig6 --file kdeglobals --group General --key TerminalApplication "$2"
+	run kwriteconfig6 --file kdeglobals --group General --key TerminalService "$3"
+	ok "$1 é o terminal padrão do KDE"
+}
+
+# kde_ctrl_alt_t Nome arquivo.desktop: o Konsole também pede esse atalho de fábrica e fica com ele;
+# aqui o terminal padrão assume. Fala direto com o serviço de atalhos (precisa da sessão do KDE aberta).
+kde_ctrl_alt_t() {
+	local tecla=201326676 dono # Ctrl+Alt+T no Qt
+	has busctl && has kreadconfig6 || return 0
+	[ "$(kreadconfig6 --file kdeglobals --group General --key TerminalService)" = "$2" ] || return 0
+	local k=(busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel)
+	dono="$("${k[@]}" action i "$tecla" 2>/dev/null)" || return 0
+	if [[ $dono == *"\"$2\""* ]]; then ok "Ctrl+Alt+T já abre o $1"; return 0; fi
+	run "${k[@]}" setForeignShortcut asai 4 org.kde.konsole.desktop _launch Konsole Konsole 0
+	run "${k[@]}" doRegister as 4 "$2" _launch "$1" "$1"
+	run "${k[@]}" setForeignShortcut asai 4 "$2" _launch "$1" "$1" 1 "$tecla"
+	ok "Ctrl+Alt+T abre o $1"
+}
+
+do_ghostty() {
+	step "Ghostty"
+	case "$PM" in
+		brew) ensure_brew; if pkg_installed ghostty; then ok "já instalado"; else run brew install --cask ghostty || falhou "Ghostty"; fi ;;
+		*) pkg_install ghostty ;;
+	esac
+	if [ "$DRY" = 0 ] && [ "$OS" = linux ] && ! has ghostty; then warn "Ghostty: sem pacote nesta distro (veja https://ghostty.org/docs/install)"; return; fi
+	kde_terminal Ghostty ghostty com.mitchellh.ghostty.desktop s
+	kde_ctrl_alt_t Ghostty com.mitchellh.ghostty.desktop
+	ok "config em ~/.config/ghostty/config (item dotfiles)"
+}
+
 do_ratty() {
 	step "Ratty"
-	local cargo="${HOME}/.cargo/bin/cargo"; has cargo && cargo="$(command -v cargo)"
-	if [ "$DRY" = 0 ] && [ ! -x "$cargo" ]; then falhou "Ratty: precisa do Rust (marque o item rust)"; return; fi
-	# --locked: usa as versões testadas pelo autor; roda de novo pra atualizar
-	run "$cargo" install --locked ratty || falhou "Ratty (cargo install)"
-	[ -f "$HOME/.local/share/fonts/JetBrainsMonoNerd/JetBrainsMonoNerdFont-Regular.ttf" ] || do_prompt
-	ok "config em ~/.config/ratty/ratty.toml (item dotfiles). Pra virar o terminal padrão, escolha nas configurações do sistema"
+	if [ "$PM" = pacman ]; then
+		pkg_install ratty # Arch/Manjaro têm pacote pronto: não precisa compilar
+	else
+		local cargo="${HOME}/.cargo/bin/cargo"; has cargo && cargo="$(command -v cargo)"
+		if [ "$DRY" = 0 ] && [ ! -x "$cargo" ]; then falhou "Ratty: precisa do Rust (marque o item rust)"; return; fi
+		# --locked: usa as versões testadas pelo autor; roda de novo pra atualizar
+		run "$cargo" install --locked ratty || falhou "Ratty (cargo install)"
+	fi
+	grep -qi "JetBrainsMono Nerd" <<<"$(fc-list 2>/dev/null)" || do_prompt
+	# bin/ratty escolhe a placa de vídeo; o atalho do menu passa a abrir por ele
+	if [ "$OS" = linux ] && [ -f /usr/share/applications/ratty.desktop ]; then
+		local apps="$HOME/.local/share/applications" w="$HOME/.local/bin/ratty"
+		run mkdir -p "$apps" "$HOME/.local/bin"
+		if [ -e "$w" ] && [ ! -L "$w" ]; then warn "$w já existe e não é link; não mexi"
+		else run ln -sfn "$DOTFILES/bin/ratty" "$w"; fi
+		run_sh "sed -E 's|^(Try)?Exec=ratty|\\1Exec=$w|' /usr/share/applications/ratty.desktop > '$apps/ratty.desktop'" || falhou "atalho do Ratty"
+	fi
+	kde_terminal Ratty "$HOME/.local/bin/ratty" ratty.desktop n
+	ok "config em ~/.config/ratty/ratty.toml (item dotfiles). Fora do KDE, escolha o terminal padrão nas configurações do sistema"
 }
 
 do_tailscale() {
@@ -892,9 +1004,11 @@ printf '\n   %s★ vou instalar%s %s%s%s%s\n' "$PINK$B" "$R" "$TEAL" "${CHOSEN[*
 
 # Pede a senha do sudo uma vez no começo (não precisa no Mac se só tiver brew)
 PRECISA_SUDO=0
-for c in "${CHOSEN[@]}"; do case "$c" in dotfiles|maquina) ;; *) PRECISA_SUDO=1 ;; esac; done
+for c in "${CHOSEN[@]}"; do case "$c" in dotfiles|maquina|node|ai|rust) ;; *) PRECISA_SUDO=1 ;; esac; done
 if [ "$DRY" = 0 ] && [ "$OS" != macos ] && [ "$PRECISA_SUDO" = 1 ]; then
 	sudo -v || { err "precisa de sudo"; exit 1; }
+	# Mantém o sudo ativo até o fim, pra senha ser pedida uma vez só
+	( while kill -0 "$$" 2>/dev/null; do sudo -n true 2>/dev/null; sleep 50; done ) >/dev/null 2>&1 &
 fi
 
 for c in "${CHOSEN[@]}"; do "do_$c"; done
@@ -909,6 +1023,6 @@ if [ ${#FALHAS[@]} -gt 0 ]; then
 else
 	printf '   %s╭─────────────────────────────────────────────╮%s\n' "$PINK" "$R"
 	printf '   %s│%s  %s★ ⋆✮ pronto! ✮⋆ ★%s\n' "$PINK" "$R" "$NEON$B" "$R"
-	printf '   %s│%s  %sabra um terminal novo (ou rode: exec bash -l)%s\n' "$PINK" "$R" "$LILAC" "$R"
+	printf '   %s│%s  %sabra um terminal novo (ou rode: exec %s -l)%s\n' "$PINK" "$R" "$LILAC" "$([ "$OS" != macos ] && [ "$(basename "${SHELL:-}")" = zsh ] && echo zsh || echo bash)" "$R"
 	printf '   %s╰─────────────────────────────────────────────╯%s\n' "$PINK" "$R"
 fi

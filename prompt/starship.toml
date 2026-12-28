@@ -56,9 +56,12 @@ truncation_symbol = "…/"
 # similar to mapped_locations in Oh My Posh:
 [directory.substitutions]
 "Documents" = "󰈙 "
+"Documentos" = "󰈙 "
 "Downloads" = " "
 "Music" = " "
+"Músicas" = " "
 "Pictures" = " "
+"Imagens" = " "
 # Keep in mind that the order matters. For example:
 # "Important Documents" = " 󰈙 "
 # will not be replaced, because "Documents" was already substituted before.

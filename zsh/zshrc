@@ -1,0 +1,53 @@
+# ~/.zshrc: pra Linux em que o zsh é o shell padrão (ex.: Manjaro).
+# Reaproveita os arquivos de bash/ (exports, aliases, functions), então o que
+# mudar lá vale nos dois shells.
+
+# Pasta do repositório, seguindo o link ~/.zshrc → configfiles/zsh/zshrc
+export DOTFILES="${${(%):-%x}:A:h:h}"
+if grep -qi microsoft /proc/version 2>/dev/null; then export DOTFILES_OS=wsl; else export DOTFILES_OS=linux; fi
+
+# Base do Manjaro: histórico, teclas, autocomplete e syntax highlighting
+USE_POWERLINE="true"
+HAS_WIDECHARS="false"
+if [[ -r /usr/share/zsh/manjaro-zsh-config ]]; then
+	source /usr/share/zsh/manjaro-zsh-config
+else
+	HISTFILE=~/.zhistory
+	setopt appendhistory histignorealldups histignorespace
+	bindkey -e
+	autoload -U compinit && compinit
+fi
+
+source "$DOTFILES/bash/exports"
+SAVEHIST="$HISTSIZE"
+source "$DOTFILES/bash/os/linux.sh"
+[[ $DOTFILES_OS = wsl ]] && source "$DOTFILES/bash/os/wsl.sh"
+source "$DOTFILES/bash/aliases"
+source "$DOTFILES/bash/functions"
+
+# Comando `nvm` (o Node em si já está no PATH pelo exports)
+[[ -s "$NVM_DIR/nvm.sh" ]] && source "$NVM_DIR/nvm.sh" --no-use
+
+# Segredos e ajustes de cada máquina ficam FORA do repositório
+for _f in ~/.secrets ~/.bashrc.local ~/.zshrc.local; do
+	[[ -r $_f && -f $_f ]] && source "$_f"
+done
+unset _f
+
+# tmux sozinho em terminal novo, só com AUTO_TMUX=1 (veja o bashrc)
+if [[ ${AUTO_TMUX:-0} = 1 && -z ${TMUX:-} && -z ${TERM_PROGRAM:-} && -z ${SSH_CONNECTION:-} ]] && command -v tmux >/dev/null 2>&1; then
+	tmux new-session -A -s default
+fi
+
+# Prompt: Starship com o tema do repositório; sem ele, o prompt do Manjaro
+if command -v starship >/dev/null 2>&1; then
+	export STARSHIP_CONFIG="$DOTFILES/prompt/starship.toml"
+	eval "$(starship init zsh)"
+	_sug=/usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+	[[ -r $_sug ]] && source "$_sug"
+	unset _sug
+elif [[ -r /usr/share/zsh/manjaro-zsh-prompt ]]; then
+	source /usr/share/zsh/manjaro-zsh-prompt
+fi
+
+source "$DOTFILES/bash/welcome"

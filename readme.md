@@ -242,6 +242,9 @@ O `bootstrap.sh` instala o git, clona em `~/configfiles` e abre o menu. Depois: 
 exec bash -l
 ```
 
+Se o seu shell padrão for o **zsh** (caso do Manjaro), o item `dotfiles` liga também o `~/.zshrc` do repositório, com os
+mesmos aliases, funções e prompt do bash. Nesse caso use `exec zsh -l`.
+
 ### 3.3 Placa de vídeo e driver
 
 **Onde:** terminal
@@ -250,7 +253,7 @@ exec bash -l
 ~/configfiles/install.sh --only hardware
 ```
 
-NVIDIA: instala o driver oficial (Ubuntu, Fedora ou Arch) e pede reinício. AMD/Intel: Mesa e Vulkan atualizados. Confere firmware (fwupd).
+NVIDIA: instala o driver oficial (Ubuntu, Fedora, Arch ou Manjaro, pelo `mhwd`) e pede reinício. AMD/Intel: Mesa e Vulkan atualizados. Confere firmware (fwupd).
 
 ### 3.4 NAS no Linux
 
@@ -377,7 +380,8 @@ Os arquivos que existiam antes dos links estão em `~/.dotfiles-backup/<data>/`.
 | `hardware` | detecta a placa de vídeo e instala/confere o driver (Linux: NVIDIA, AMD, Intel; Mac: atualizações do sistema) | ✅ |
 | `nas` | monta as pastas do NAS e configura o comando `nas` | |
 | `tailscale` | Tailscale (Mac e Linux; no WSL use o do Windows) | |
-| `ratty` | terminal [Ratty](https://github.com/orhun/ratty) pelo cargo (precisa do item `rust`) + Nerd Font; a config vem com o item `dotfiles` | |
+| `ghostty` | terminal [Ghostty](https://ghostty.org) (pacman no Arch/Manjaro, cask no Mac) com o tema do repositório; a config vem com o item `dotfiles` | ✅ |
+| `ratty` | terminal [Ratty](https://github.com/orhun/ratty) (pacman no Arch/Manjaro; nos outros pelo cargo, que precisa do item `rust`) + Nerd Font; a config vem com o item `dotfiles` | |
 
 ### Windows (`windows/instalar.ps1`)
 
@@ -552,6 +556,8 @@ truecolor, mouse, Esc sem atraso pro vim e painéis novos na mesma pasta. `prefi
 Copiar e colar no Ratty com tmux: selecione com o mouse, que o tmux copia pra área de transferência do sistema
 (precisa de `wl-copy` ou `xclip`, que o item `base` instala); cole com `Ctrl+Shift+V` ou `Ctrl+Alt+V`.
 
+Em notebook híbrido com o driver `nouveau`, o `bin/ratty` abre o Ratty na placa integrada (na NVIDIA ele fecha sozinho).
+
 Quem abre o tmux é o **Ratty** (`[shell]` no `terminal/ratty.toml`): toda janela do Ratty entra na sessão `default`, e
 os outros terminais (editor, ssh) ficam com um bash normal. Pra abrir o tmux sozinho em qualquer terminal, ponha
 `export AUTO_TMUX=1` no `~/.bashrc.local` (o item `maquina` pergunta).
@@ -633,9 +639,11 @@ bash/
   exports           variáveis e PATH (cada ferramenta só entra se estiver instalada)
   aliases           aliases comuns
   functions         funções comuns
+  welcome           arte de boas-vindas (bash e zsh)
   os/macos.sh       só no Mac
   os/linux.sh       só no Linux
   os/wsl.sh         extras do WSL por cima do Linux
+zsh/zshrc           zsh do Linux (Manjaro): reaproveita os arquivos de bash/
 git/
   gitconfig         config comum; inclui ~/.gitconfig.local no fim
   gitignore_global  ignorados em todos os repositórios
@@ -645,9 +653,11 @@ vim/
 vim/init.vim        Neovim usando a mesma config do vim
 editors/            spacemacs, editorconfig
 tmux/tmux.conf      config do tmux
+terminal/ghostty    config do terminal Ghostty (mesma fonte e cores)
 terminal/ratty.toml config do terminal Ratty (fonte Nerd Font e cores do tema)
 prompt/             tema do Starship e arte de boas-vindas
 bin/nas             comando que monta as pastas do NAS
+bin/ratty           abre o Ratty na placa de vídeo certa
 bin/segredo         guarda tokens e senhas em ~/.secrets
 setup/Brewfile      pacotes e apps do Mac
 windows/            instalador do Windows (INSTALAR.cmd + instalar.ps1)

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Linux (inclusive WSL, que carrega o wsl.sh depois deste).
 
-# Autocomplete do bash (o ~/.bashrc padrão do Ubuntu fazia isso)
-if ! shopt -oq posix; then
+# Autocomplete do bash (o ~/.bashrc padrão do Ubuntu fazia isso); o zsh tem o dele
+if [ -n "${BASH_VERSION:-}" ] && ! shopt -oq posix; then
 	if [ -f /usr/share/bash-completion/bash_completion ]; then
 		source /usr/share/bash-completion/bash_completion
 	elif [ -f /etc/bash_completion ]; then
@@ -26,7 +26,8 @@ clipcopy() {
 }
 
 # IP local
-localip() { hostname -I | awk '{print $1}'; }
+# (`hostname -I` não existe no Arch/Manjaro)
+localip() { ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p'; }
 
 # Atualiza o sistema com o gerenciador que existir
 if command -v apt >/dev/null 2>&1; then

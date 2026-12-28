@@ -113,6 +113,7 @@ Cada item do menu do `install.sh`, o que ele instala e **como** (no Mac):
 | `hardware` | ✅ | nada pra instalar: mostra a placa e se tem atualização do macOS | `system_profiler` + `softwareupdate -l` |
 | `nas` | | comando `nas`; a senha fica no Keychain | `mount volume` do macOS |
 | `tailscale` | | Tailscale | cask `tailscale-app` |
+| `ghostty` | ✅ | terminal Ghostty | cask `ghostty` |
 | `ratty` | | terminal Ratty | `cargo install --locked ratty` |
 
 **Item `base` por gerenciador:**
@@ -147,6 +148,7 @@ Cada item do menu do `install.sh`, o que ele instala e **como** (no Mac):
 | `editors/editorconfig` | `~/.editorconfig` |
 | `editors/spacemacs` | `~/.spacemacs` |
 | `tmux/tmux.conf` | `~/.tmux.conf` |
+| `terminal/ghostty` | `~/.config/ghostty/config` |
 | `terminal/ratty.toml` | `~/.config/ratty/ratty.toml` |
 | `bin/nas` | `~/.local/bin/nas` |
 | `bin/segredo` | `~/.local/bin/segredo` |

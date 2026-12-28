@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Abre o Ratty de verdade (pacote ou cargo), escolhendo a placa de vídeo certa.
+# Em notebook híbrido com o driver nouveau, o Ratty escolhe a NVIDIA e fecha ao
+# abrir ("Requested feature is not available"): aí usa a placa integrada.
+# Com o driver oficial da NVIDIA, ou com WGPU_POWER_PREF definido, não muda nada.
+if [ -d /sys/module/nouveau ] && [ -z "${WGPU_POWER_PREF:-}${WGPU_ADAPTER_NAME:-}" ]; then
+	export WGPU_POWER_PREF=low
+fi
+self="$(readlink -f "${BASH_SOURCE[0]}")"
+while IFS= read -r real; do
+	[ "$(readlink -f "$real")" = "$self" ] || exec "$real" "$@"
+done < <(type -aP ratty; printf '%s\n' "$HOME/.cargo/bin/ratty" /usr/bin/ratty | while read -r f; do [ -x "$f" ] && echo "$f"; done)
+echo "Ratty não instalado. Rode: ~/configfiles/install.sh --only ratty" >&2
+exit 127
