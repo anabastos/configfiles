@@ -620,7 +620,7 @@ com `-Somente` de [Windows + WSL](#windows--wsl).
 | `nas mount` não monta | o NAS está ligado? Você está na mesma rede ou no Tailscale? Teste com `ping <endereço>` |
 | Windows: `winget não encontrado` | atualize o *Instalador de Aplicativo* pela Microsoft Store |
 | Windows: WSL pede reinício | reinicie, abra o Ubuntu uma vez e rode o instalador de novo |
-| Item falhou no meio | rode de novo: o que já foi instalado é pulado |
+| Item falhou no meio | rode de novo: o que já foi instalado é pulado. O motivo de cada app do Flatpak fica em `~/.cache/configfiles-install.log` |
 | Arch no WSL abre como `root` | normal na primeira vez: crie seu usuário ([Arch no WSL](#arch-no-wsl)) |
 | `git pull` reclama de *local changes* | rode `git status`; pra descartar um arquivo mexido na mão: `git restore <arquivo>` |
 | PowerShell: "execução de scripts foi desabilitada" | rode o item do prompt de novo, ou `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
