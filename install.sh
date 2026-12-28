@@ -46,6 +46,7 @@ ok()   { printf '    %s✦%s %s\n' "$NEON" "$R" "$*"; }
 warn() { printf '    %s✧ %s%s\n' "$YLW" "$*" "$R"; }
 err()  { printf '    %s✗ %s%s\n' "$RED" "$*" "$R" >&2; }
 FALHAS=()
+LOG="$HOME/.cache/configfiles-install.log" # saída completa do que roda sem mostrar na tela
 falhou() { err "$1"; FALHAS+=("$1"); }
 
 # run comando args...  → executa (ou só mostra no --dry-run)
@@ -655,8 +656,27 @@ flatpak_install() { # flatpak_install id "Nome" …
 	done
 	[ ${#ja[@]} -gt 0 ] && ok "já instalados: ${ja[*]}"
 	[ ${#falta[@]} -eq 0 ] && return 0
-	ok "instalando: ${nomes[*]}"
-	run sudo flatpak install -y --noninteractive flathub "${falta[@]}" || falhou "flatpak: ${nomes[*]}"
+	if [ "$DRY" = 1 ]; then run sudo flatpak install -y --noninteractive flathub "${falta[@]}"; return 0; fi
+	# Um por vez: num comando só, a falha de um cancela todos os que vêm depois
+	local n total=${#falta[@]} ini motivo t
+	mkdir -p "$(dirname "$LOG")"
+	ok "instalando $total apps, um por vez (detalhes em $LOG)"
+	for n in "${!falta[@]}"; do
+		printf '    %s⋯%s %s (%s/%s)\n' "$GREY" "$R" "${nomes[$n]}" "$((n + 1))" "$total"
+		for t in 1 2; do # a segunda vez cobre queda de rede
+			ini=$(($(wc -l 2>/dev/null <"$LOG" || echo 0) + 1))
+			printf '\n== %s flatpak %s (tentativa %s)\n' "$(date '+%F %T')" "${falta[$n]}" "$t" >>"$LOG"
+			# shellcheck disable=SC2024 # o log é do usuário mesmo; só o flatpak precisa de sudo
+			if sudo timeout 1800 flatpak install -y --noninteractive flathub "${falta[$n]}" >>"$LOG" 2>&1 </dev/null; then
+				ok "${nomes[$n]}"; continue 2
+			fi
+			[ "$t" = 1 ] && warn "${nomes[$n]} falhou; tentando de novo"
+		done
+		# O motivo é a última linha de erro (ou a última linha) que o flatpak escreveu
+		motivo="$(tail -n "+$ini" "$LOG" | grep -iE '^(error|erro)|warning:|aviso:|failed|falh' | tail -1)"
+		[ -n "$motivo" ] || motivo="$(tail -n "+$ini" "$LOG" | grep . | tail -1)"
+		falhou "${nomes[$n]}: ${motivo:-sem mensagem do flatpak} (log: $LOG)"
+	done
 }
 
 do_apps() {
