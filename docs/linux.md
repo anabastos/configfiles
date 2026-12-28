@@ -145,7 +145,7 @@ Cada item do menu do `install.sh`, o que ele instala e **como** (no Linux):
 | Arch (`pacman`) | git git-lfs curl wget gnupg unzip zip base-devel vim neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy github-cli glab bind wl-clipboard xclip |
 
 **Flatpak (item `apps`; o que a distro já instalou é pulado):** `com.brave.Browser`, `com.yubico.yubioath`, `org.kde.ksudoku`, `com.google.Chrome`, `com.visualstudio.code`, `com.discordapp.Discord`, `org.telegram.desktop`,
-`com.slack.Slack`, `us.zoom.Zoom`, `org.mozilla.Thunderbird`, `com.spotify.Client`, `com.mastermindzh.tidal-hifi`,
+`com.slack.Slack`, `us.zoom.Zoom`, `org.mozilla.thunderbird_esr`, `com.spotify.Client`, `com.mastermindzh.tidal-hifi`,
 `com.obsproject.Studio`, `org.videolan.VLC`, `org.audacityteam.Audacity`, `io.lmms.LMMS`, `org.musescore.MuseScore`,
 `com.valvesoftware.Steam`, `sh.ppy.osu`, `com.stremio.Stremio`, `com.getpostman.Postman`, `io.beekeeperstudio.Studio`,
 `rest.insomnia.Insomnia`, `org.keepassxc.KeePassXC`, `org.gimp.GIMP`, `com.transmissionbt.Transmission`.

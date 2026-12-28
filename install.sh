@@ -636,7 +636,7 @@ app_nativo() {
 		org.telegram.desktop) has telegram-desktop || has Telegram ;;
 		com.slack.Slack) has slack ;;
 		us.zoom.Zoom) has zoom ;;
-		org.mozilla.Thunderbird) has thunderbird ;;
+		org.mozilla.thunderbird_esr) has thunderbird ;;
 		com.spotify.Client) has spotify ;;
 		com.obsproject.Studio) has obs ;;
 		org.videolan.VLC) has vlc ;;
@@ -666,8 +666,9 @@ flatpak_install() { # flatpak_install id "Nome" …
 		for t in 1 2; do # a segunda vez cobre queda de rede
 			ini=$(($(wc -l 2>/dev/null <"$LOG" || echo 0) + 1))
 			printf '\n== %s flatpak %s (tentativa %s)\n' "$(date '+%F %T')" "${falta[$n]}" "$t" >>"$LOG"
+			# XDG_DATA_DIRS: sem ele o update-mime-database, que o flatpak chama como root, avisa à toa que a pasta não está no caminho
 			# shellcheck disable=SC2024 # o log é do usuário mesmo; só o flatpak precisa de sudo
-			if sudo timeout 1800 flatpak install -y --noninteractive flathub "${falta[$n]}" >>"$LOG" 2>&1 </dev/null; then
+			if sudo env XDG_DATA_DIRS=/var/lib/flatpak/exports/share:/usr/local/share:/usr/share timeout 1800 flatpak install -y --noninteractive flathub "${falta[$n]}" >>"$LOG" 2>&1 </dev/null; then
 				ok "${nomes[$n]}"; continue 2
 			fi
 			[ "$t" = 1 ] && warn "${nomes[$n]} falhou; tentando de novo"
@@ -684,7 +685,7 @@ do_apps() {
 	flatpak_install \
 		com.google.Chrome "Chrome" com.visualstudio.code "VS Code" \
 		com.discordapp.Discord "Discord" org.telegram.desktop "Telegram" com.slack.Slack "Slack" \
-		us.zoom.Zoom "Zoom" org.mozilla.Thunderbird "Thunderbird" \
+		us.zoom.Zoom "Zoom" org.mozilla.thunderbird_esr "Thunderbird" \
 		com.spotify.Client "Spotify" com.mastermindzh.tidal-hifi "TIDAL Hi-Fi (não oficial)" \
 		com.obsproject.Studio "OBS" org.videolan.VLC "VLC" org.audacityteam.Audacity "Audacity" \
 		io.lmms.LMMS "LMMS" org.musescore.MuseScore "MuseScore" \
