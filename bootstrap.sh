@@ -9,6 +9,7 @@
 set -euo pipefail
 REPO="https://github.com/anabastos/configfiles"
 DEST="${CONFIGFILES_DIR:-$HOME/configfiles}"
+BRANCH="${CONFIGFILES_BRANCH:-}" # vazio = a branch padrão; serve pra testar um PR numa máquina nova
 
 if ! command -v git >/dev/null 2>&1; then
 	echo "==> Instalando git"
@@ -27,7 +28,7 @@ if [ -d "$DEST/.git" ]; then
 	git -C "$DEST" pull --ff-only
 else
 	echo "==> Clonando em $DEST"
-	git clone "$REPO" "$DEST"
+	git clone ${BRANCH:+--branch "$BRANCH"} "$REPO" "$DEST"
 fi
 
 exec "$DEST/install.sh" "$@"

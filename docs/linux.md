@@ -126,14 +126,15 @@ Cada item do menu do `install.sh`, o que ele instala e **como** (no Linux):
 | `ai` | ✅ | Claude Code + ponte ACP pro Emacs | `curl -fsSL https://claude.ai/install.sh \| bash` + `npm i -g @agentclientprotocol/claude-agent-acp` |
 | `python` | ✅ | Python 3, pipx, uv | pacotes da distro + script oficial do uv |
 | `rust` | ✅ | rustup + toolchain estável | `curl https://sh.rustup.rs \| sh -s -- -y --no-modify-path` |
-| `clojure` | ✅ | Java, Clojure CLI, Leiningen, rlwrap | JDK da distro + script oficial do Clojure + `lein` em `~/.local/bin` |
-| `go` | | Go mais novo + gopls e gotags | tarball oficial em `/usr/local/go` + `go install` |
+| `clojure` | ✅ | Java, Clojure CLI, Leiningen, rlwrap | Arch/Manjaro: tudo pelo pacman; outros: JDK da distro + script oficial do Clojure + `lein` em `~/.local/bin` |
+| `go` | | Go mais novo + gopls e gotags | Arch/Manjaro: `pacman -S go`; outros: tarball oficial em `/usr/local/go`; + `go install` |
 | `emacs` | | Emacs + Spacemacs + servidores de linguagem (typescript@6, typescript-language-server, pyright, yaml-language-server, dockerfile-language-server-nodejs, prettier), rust-analyzer, clj-kondo | pacote `emacs` da distro; `git clone` do Spacemacs em `~/.emacs.d`; `npm i -g` |
 | `apps` | ✅ | apps com janela (lista abaixo) + Docker | Flatpak (Flathub) + Docker da distro |
 | `hardware` | ✅ | driver da placa de vídeo e firmware | NVIDIA: `ubuntu-drivers install` / RPM Fusion `akmod-nvidia` / `nvidia-open`; AMD/Intel: Mesa e Vulkan; `fwupdmgr` |
 | `nas` | | comando `nas` + pastas do NAS em `~/nas` | `cifs-utils`; senha em `~/.config/nas/credentials` (600) |
 | `tailscale` | | Tailscale | script oficial |
-| `ratty` | | terminal Ratty | `cargo install --locked ratty` |
+| `ghostty` | ✅ | terminal Ghostty | Arch/Manjaro: `pacman -S ghostty` |
+| `ratty` | | terminal Ratty | Arch/Manjaro: `pacman -S ratty`; outros: `cargo install --locked ratty` |
 
 **Item `base` por gerenciador:**
 
@@ -143,7 +144,7 @@ Cada item do menu do `install.sh`, o que ele instala e **como** (no Linux):
 | Fedora (`dnf`) | git git-lfs curl wget gnupg2 unzip zip gcc make vim-enhanced neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch gh glab bind-utils wl-clipboard xclip |
 | Arch (`pacman`) | git git-lfs curl wget gnupg unzip zip base-devel vim neovim tmux tree htop ripgrep fzf jq bash-completion pigz zstd fastfetch diff-so-fancy github-cli glab bind wl-clipboard xclip |
 
-**Flatpak (item `apps`):** `com.google.Chrome`, `com.visualstudio.code`, `com.discordapp.Discord`, `org.telegram.desktop`,
+**Flatpak (item `apps`; o que a distro já instalou é pulado):** `com.brave.Browser`, `com.yubico.yubioath`, `org.kde.ksudoku`, `com.google.Chrome`, `com.visualstudio.code`, `com.discordapp.Discord`, `org.telegram.desktop`,
 `com.slack.Slack`, `us.zoom.Zoom`, `org.mozilla.Thunderbird`, `com.spotify.Client`, `com.mastermindzh.tidal-hifi`,
 `com.obsproject.Studio`, `org.videolan.VLC`, `org.audacityteam.Audacity`, `io.lmms.LMMS`, `org.musescore.MuseScore`,
 `com.valvesoftware.Steam`, `sh.ppy.osu`, `com.stremio.Stremio`, `com.getpostman.Postman`, `io.beekeeperstudio.Studio`,
@@ -163,6 +164,7 @@ Cada item do menu do `install.sh`, o que ele instala e **como** (no Linux):
 | `editors/editorconfig` | `~/.editorconfig` |
 | `editors/spacemacs` | `~/.spacemacs` |
 | `tmux/tmux.conf` | `~/.tmux.conf` |
+| `terminal/ghostty` | `~/.config/ghostty/config` |
 | `terminal/ratty.toml` | `~/.config/ratty/ratty.toml` |
 | `bin/nas` | `~/.local/bin/nas` |
 | `bin/segredo` | `~/.local/bin/segredo` |

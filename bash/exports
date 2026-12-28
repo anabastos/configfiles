@@ -63,8 +63,8 @@ unset _d
 # em terminal interativo.
 export NVM_DIR="$HOME/.nvm"
 if [ -d "$NVM_DIR/versions/node" ]; then
-	_node="$(command ls -d "$NVM_DIR"/versions/node/v* 2>/dev/null | sort -V | tail -1)"
-	[ -n "$_node" ] && path_prepend "$_node/bin"
+	_node="$(command ls "$NVM_DIR/versions/node" 2>/dev/null | grep '^v' | sort -V | tail -1)"
+	[ -n "$_node" ] && path_prepend "$NVM_DIR/versions/node/$_node/bin"
 	unset _node
 fi
 

@@ -1,0 +1,44 @@
+# Ghostty (https://ghostty.org), linkado em ~/.config/ghostty/config
+# Conferir: ghostty +validate-config · Recarregar: Ctrl+Shift+,
+
+font-family = JetBrainsMono Nerd Font
+font-size = 12
+
+# Cores do tema: as mesmas do terminal/ratty.toml (rosa e verde neon do Starship)
+background = #1a1620
+foreground = #e8e6ee
+cursor-color = #cd4b87
+cursor-text = #000000
+selection-background = #42485d
+selection-foreground = #ffffff
+palette = 0=#1a1620
+palette = 1=#ff5f57
+palette = 2=#39ff14
+palette = 3=#ffd666
+palette = 4=#42485d
+palette = 5=#cd4b87
+palette = 6=#06969a
+palette = 7=#e8e6ee
+palette = 8=#878ca0
+palette = 9=#ff7b74
+palette = 10=#7dff63
+palette = 11=#ffe08f
+palette = 12=#7d84a3
+palette = 13=#e2639d
+palette = 14=#2cc3c7
+palette = 15=#ffffff
+
+# Janela
+background-opacity = 0.92
+background-blur = true
+window-padding-x = 10
+window-padding-y = 8
+window-width = 110
+window-height = 32
+
+# Copiar: selecionar já manda pra área de transferência
+copy-on-select = clipboard
+
+# Em servidores por ssh o nome "xterm-ghostty" costuma não existir e quebra vim,
+# less e cores; este existe em todo lugar e o tmux.conf já reconhece.
+term = xterm-256color
