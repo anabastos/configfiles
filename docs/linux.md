@@ -128,7 +128,7 @@ Cada item do menu do `install.sh`, o que ele instala e **como** (no Linux):
 | `rust` | ✅ | rustup + toolchain estável | `curl https://sh.rustup.rs \| sh -s -- -y --no-modify-path` |
 | `clojure` | ✅ | Java, Clojure CLI, Leiningen, rlwrap | Arch/Manjaro: tudo pelo pacman; outros: JDK da distro + script oficial do Clojure + `lein` em `~/.local/bin` |
 | `go` | | Go mais novo + gopls e gotags | Arch/Manjaro: `pacman -S go`; outros: tarball oficial em `/usr/local/go`; + `go install` |
-| `emacs` | | Emacs + Spacemacs + servidores de linguagem (typescript@6, typescript-language-server, pyright, yaml-language-server, dockerfile-language-server-nodejs, prettier), rust-analyzer, clj-kondo | pacote `emacs` da distro; `git clone` do Spacemacs em `~/.emacs.d`; `npm i -g` |
+| `emacs` | | Emacs + Spacemacs + servidores de linguagem (typescript@6, typescript-language-server, pyright, yaml-language-server, dockerfile-language-server-nodejs, prettier), rust-analyzer, clj-kondo | pacote `emacs` da distro (Arch no Wayland: `emacs-wayland`, trocando o `emacs-nox`) e pacotes do Spacemacs já baixados; `git clone` do Spacemacs em `~/.emacs.d`; `npm i -g` |
 | `apps` | ✅ | apps com janela (lista abaixo) + Docker | Flatpak (Flathub) + Docker da distro |
 | `hardware` | ✅ | driver da placa de vídeo e firmware | NVIDIA: `ubuntu-drivers install` / RPM Fusion `akmod-nvidia` / `nvidia-open`; AMD/Intel: Mesa e Vulkan; `fwupdmgr` |
 | `nas` | | comando `nas` + pastas do NAS em `~/nas` | `cifs-utils`; senha em `~/.config/nas/credentials` (600) |

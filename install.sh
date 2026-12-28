@@ -109,6 +109,13 @@ pkg_installed() { # o pacote já está instalado?
 
 APT_UPDATED=0
 PACMAN_UPDATED=0
+# Rolling release: instalar com a lista velha dá 404 ou mistura versões; atualiza tudo uma vez
+pacman_atualiza() {
+	[ "$PACMAN_UPDATED" = 1 ] && return 0
+	PACMAN_UPDATED=1
+	ok "atualizando o sistema antes de instalar (pacman -Syu)"
+	run sudo pacman -Syu --noconfirm || warn "não consegui atualizar o sistema; tentando instalar assim mesmo"
+}
 pkg_install() { # instala só o que falta; os que não existirem na distro só geram aviso
 	[ $# -eq 0 ] && return 0
 	[ "$PM" = brew ] && ensure_brew
@@ -130,12 +137,7 @@ pkg_install() { # instala só o que falta; os que não existirem na distro só g
 			fi ;;
 		dnf) run sudo dnf install -y --skip-unavailable "$@" || falhou "dnf: $*" ;;
 		pacman)
-			# Rolling release: instalar com a lista velha dá 404 ou mistura versões; atualiza tudo uma vez
-			if [ "$PACMAN_UPDATED" = 0 ]; then
-				ok "atualizando o sistema antes de instalar (pacman -Syu)"
-				run sudo pacman -Syu --noconfirm || warn "não consegui atualizar o sistema; tentando instalar assim mesmo"
-				PACMAN_UPDATED=1
-			fi
+			pacman_atualiza
 			run sudo pacman -S --needed --noconfirm "$@" || falhou "pacman: $*" ;;
 		*) falhou "Não achei gerenciador de pacotes (brew/apt/dnf/pacman)" ;;
 	esac
@@ -422,6 +424,16 @@ do_maquina() {
 		ok "git usa o login do gh no github.com (se precisar: gh auth login)"
 	fi
 
+	# Logins que faltam. GIT_CONFIG_GLOBAL: se eles mexerem no git, é no arquivo local, não no do repositório
+	if [ "$YES" = 0 ]; then
+		if has gh && ! gh auth status >/dev/null 2>&1 && ask_yn "Entrar no GitHub agora (abre o navegador)?" s; then
+			GIT_CONFIG_GLOBAL="$gl" gh auth login --hostname github.com --git-protocol https --web || warn "login do GitHub não terminou; depois: gh auth login"
+		fi
+		if has glab && ! glab auth status --hostname gitlab.com >/dev/null 2>&1 && ask_yn "Entrar no GitLab agora?" n; then
+			GIT_CONFIG_GLOBAL="$gl" glab auth login --hostname gitlab.com || warn "login do GitLab não terminou; depois: glab auth login"
+		fi
+	fi
+
 	# Com -y, os arquivos locais ficam como estão (responder "não" a tudo apagaria
 	# o que você já tinha escolhido)
 	if [ "$YES" = 1 ]; then
@@ -528,13 +540,53 @@ do_clojure() {
 	esac
 }
 
+# Arch/Manjaro: Emacs com janela. O emacs-nox é só de terminal (sem fontes nem ícones do .spacemacs)
+emacs_pacman() {
+	local pk=emacs
+	[ "${XDG_SESSION_TYPE:-}" = wayland ] && pk=emacs-wayland
+	if pacman -Qq emacs-nox >/dev/null 2>&1 && [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
+		pacman_atualiza
+		# --ask 4: aceita trocar o pacote em conflito (com --noconfirm a resposta seria "não")
+		run sudo pacman -S --noconfirm --ask 4 "$pk" || falhou "trocar o emacs-nox pelo $pk"
+	elif ! pkg_installed emacs; then pkg_install "$pk"
+	fi
+	pkg_install ttf-fira-code
+}
+
+# Baixa os pacotes do Spacemacs já na instalação, em vez de na primeira abertura do Emacs
+emacs_pacotes() {
+	[ -f "$HOME/.spacemacs" ] && [ -f "$HOME/.emacs.d/init.el" ] || { warn "sem ~/.spacemacs (item dotfiles): os pacotes baixam quando abrir o Emacs"; return 0; }
+	if [ "$DRY" = 1 ]; then run emacs --batch -l "$HOME/.emacs.d/init.el"; return 0; fi
+	# Só conta Emacs aberto por alguém, não os processos de compilação (--batch) que ele deixa rodando
+	if grep -v -e '--batch' <<<"$(pgrep -u "$(id -u)" -a -x emacs)" | grep -c . >/dev/null; then warn "o Emacs está aberto: os pacotes que faltarem baixam na próxima abertura"; return 0; fi
+	local log="$HOME/.cache/configfiles-emacs.log" dir d f falta=()
+	mkdir -p "$HOME/.cache"
+	ok "baixando os pacotes do Spacemacs (na primeira vez leva uns 20 minutos ou mais; log em $log)"
+	emacs --batch -l "$HOME/.emacs.d/init.el" >"$log" 2>&1 </dev/null || { falhou "pacotes do Spacemacs (veja $log)"; return 0; }
+
+	# O agent-shell compila errado junto com o cond-let ("Invalid binding"): refaz num Emacs limpo
+	dir="$(printf '%s\n' "$HOME"/.emacs.d/elpa/*/develop | sort -V | tail -1)"
+	local L=()
+	for d in "$dir"/acp-[0-9]* "$dir"/shell-maker-[0-9]* "$dir"/agent-shell-[0-9]*; do
+		[ -d "$d" ] || continue
+		L+=(-L "$d")
+		for f in "$d"/*.el; do
+			case "$f" in *-pkg.el | *-autoloads.el) ;; *) [ -f "${f}c" ] || falta+=("$f") ;; esac
+		done
+	done
+	if [ ${#falta[@]} -gt 0 ]; then
+		emacs -Q --batch "${L[@]}" -f batch-byte-compile "${falta[@]}" >>"$log" 2>&1 || { falhou "compilar o agent-shell (veja $log)"; return 0; }
+	fi
+	ok "pacotes do Spacemacs prontos"
+}
+
 do_emacs() {
 	step "Emacs + Spacemacs"
 	case "$PM" in
 		brew) ensure_brew; run brew tap d12frosted/emacs-plus; pkg_install emacs-plus ;;
 		apt) pkg_install emacs ;;
 		dnf) pkg_install emacs ;;
-		pacman) pkg_install emacs ttf-fira-code ;;
+		pacman) emacs_pacman ;;
 	esac
 	# Servidores de linguagem e ferramentas que o .spacemacs usa
 	[ "$DRY" = 1 ] || load_nvm || true
@@ -561,6 +613,7 @@ do_emacs() {
 	else
 		run git clone --depth 1 https://github.com/syl20bnr/spacemacs "$HOME/.emacs.d" || falhou "Spacemacs"
 	fi
+	emacs_pacotes
 }
 
 # ---------- Flatpak (Linux) ----------
@@ -706,7 +759,9 @@ do_hardware() {
 			# firmware da placa-mãe, SSD etc.
 			if has fwupdmgr; then
 				run fwupdmgr refresh --force >/dev/null 2>&1 || true
-				if [ "$DRY" = 0 ] && fwupdmgr get-updates >/dev/null 2>&1; then warn "tem atualização de firmware: rode fwupdmgr update"
+				if [ "$DRY" = 0 ] && fwupdmgr get-updates >/dev/null 2>&1; then
+					warn "tem atualização de firmware"
+					if ask_yn "Atualizar o firmware agora? (notebook na tomada; pode pedir pra reiniciar)" n; then fwupdmgr update || falhou "firmware (fwupdmgr update)"; fi
 				else ok "firmware em dia (fwupd)"; fi
 			fi
 			;;
